@@ -6,7 +6,7 @@ const colors = [
   ['#ffe4d5', '#a94e24'],
   ['#dce8ff', '#2759b0'],
   ['#f7dfeb', '#a03f73'],
-  ['#f4e8cc', '#88671d'],
+  ['#f4e8cc', '#765916'],
 ];
 export function Avatar({
   name,

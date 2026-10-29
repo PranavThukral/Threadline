@@ -66,7 +66,12 @@ type Bootstrap = {
 type ThreadSummary = Pick<
   Thread,
   'id' | 'subject' | 'preview' | 'latestSender' | 'category' | 'version'
-> & { messageCount: number; responseState?: 'yes' | 'no' | 'unclear' };
+> & {
+  messageCount: number;
+  responseState?: 'yes' | 'no' | 'unclear';
+  latestSentAt?: string | null;
+};
+type HighlightSpan = { start: number; end: number; pulse: number };
 const persist = (key: string, value: unknown) => {
   try {
     workspaceStorage.setItem(key, JSON.stringify(value));
@@ -146,7 +151,8 @@ function App() {
     [scenarioOffset, thread?.id],
   );
   const [focusedEvidence, setFocusedEvidence] = useState<string | null>(null);
-  const [focusedSpan, setFocusedSpan] = useState<{ start: number; end: number } | null>(null);
+  const [focusedSpan, setFocusedSpan] = useState<HighlightSpan | null>(null);
+  const evidencePulseRef = useRef(0);
   const [expandedMessages, setExpandedMessages] = useState<string[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const analysisAbortRef = useRef<AbortController | null>(null);
@@ -940,10 +946,16 @@ function App() {
       const item = evidence.find((candidate) => candidate.id === evidenceId);
       if (!item) return;
       setFocusedEvidence(item.messageId);
-      setFocusedSpan({ start: item.start, end: item.end });
+      setFocusedSpan({ start: item.start, end: item.end, pulse: ++evidencePulseRef.current });
       window.requestAnimationFrame(() => {
         const card = document.getElementById(item.messageId);
-        card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const highlight = card?.querySelector('.source-highlight');
+        (highlight ?? card)?.scrollIntoView({
+          behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+            ? 'instant'
+            : 'smooth',
+          block: 'center',
+        });
         const body = card?.querySelector('.message-body') as HTMLElement | null;
         if (body) {
           body.tabIndex = -1;
@@ -1298,11 +1310,14 @@ function App() {
     };
   }, [paletteOpen, showPerformance, showGuide, newMailOpen]);
 
+  const citationIds = [...new Set(extraction?.summary.flatMap((item) => item.evidenceIds) ?? [])];
+
   if (loading && !thread)
     return (
       <div className="splash">
         <Sparkles size={20} />
         <span>Loading Threadline</span>
+        <OverviewSkeleton />
       </div>
     );
   if (bootstrapError && !thread)
@@ -1428,13 +1443,31 @@ function App() {
           </div>
           <div className="thread-list">
             {!visibleThreads.length && (
-              <p className="empty-mail-list">
-                {threadQuery
-                  ? 'No mails match your search.'
-                  : mailFolder === 'followups'
-                    ? 'Saved follow-ups will appear here.'
-                    : 'No mails need a reply.'}
-              </p>
+              <div className="empty-mail-list" role="status">
+                <span className="empty-list-icon" aria-hidden="true">
+                  {threadQuery ? (
+                    <Search size={22} />
+                  ) : mailFolder === 'followups' ? (
+                    <Clock3 size={22} />
+                  ) : (
+                    <Check size={22} />
+                  )}
+                </span>
+                <strong>
+                  {threadQuery
+                    ? 'No matches'
+                    : mailFolder === 'followups'
+                      ? 'A little room to breathe'
+                      : 'You’re all caught up'}
+                </strong>
+                <p>
+                  {threadQuery
+                    ? 'No mails match your search.'
+                    : mailFolder === 'followups'
+                      ? 'Saved follow-ups will appear here.'
+                      : 'No mails need a reply.'}
+                </p>
+              </div>
             )}
             {visibleThreads.map((item) => (
               <button
@@ -1450,6 +1483,14 @@ function App() {
                     <span>{item.latestSender}</span>
                     {mailIsUnread(item, readVersions) && (
                       <span className="unread-dot" aria-hidden="true" />
+                    )}
+                    {item.latestSentAt && (
+                      <time dateTime={item.latestSentAt} title={formatTimestamp(item.latestSentAt)}>
+                        {relativeTimestamp(
+                          item.latestSentAt,
+                          item.id.startsWith('mail-') ? new Date().toISOString() : scenarioNow,
+                        )}
+                      </time>
                     )}
                   </strong>
                   <span>{item.subject}</span>
@@ -1501,7 +1542,7 @@ function App() {
                       disabled={loading || analysisState === 'running'}
                       aria-label="Fetch overview"
                     >
-                      <RefreshCcw size={16} className={analysisState === 'running' ? 'spin' : ''} />
+                      <RefreshCcw size={16} />
                       {analysisState === 'running' ? 'Fetching…' : 'Fetch overview'}
                     </button>
                     {analysisState === 'running' && (
@@ -1788,10 +1829,11 @@ function App() {
                 )}
               {analysisState === 'running' && (
                 <div className="fetch-progress" role="status">
-                  <LoaderCircle size={16} className="spin" />
                   <span>Reading this mail and finding its next steps…</span>
+                  <OverviewSkeleton />
                 </div>
               )}
+              {loading && <OverviewSkeleton />}
               {analysisState === 'failed' && analysisError && (
                 <div className="fetch-error" role="alert">
                   <TriangleAlert size={16} />
@@ -1804,13 +1846,13 @@ function App() {
                 </div>
               )}
               {extraction.coverage.mode === 'partial' && (
-                <div className="coverage-note">
+                <div className="coverage-note overview-badge">
                   Overview covers {extraction.coverage.included.length} of {thread.messages.length}{' '}
                   messages.
                 </div>
               )}
               {extraction.validationStatus === 'degraded' && (
-                <div className="coverage-note">
+                <div className="coverage-note overview-badge">
                   {extraction.promptVersion === 'threadline-heuristic.v1'
                     ? 'Pattern-based overview — fetch the AI overview for a fuller read.'
                     : 'Overview has source warnings. Review the cited evidence.'}
@@ -1820,9 +1862,23 @@ function App() {
                 {extraction.summary.map((item) => (
                   <div className="summary-item" key={`${item.text}-${item.evidenceIds.join('-')}`}>
                     <p>{item.text}</p>
-                    {item.evidenceIds.map((id) => (
-                      <EvidenceLink key={id} id={id} onClick={() => focusEvidence(id)} />
-                    ))}
+                    <span className="citation-group">
+                      {item.evidenceIds.map((id) => {
+                        const source = evidence.find((candidate) => candidate.id === id);
+                        const message = thread.messages.find(
+                          (candidate) => candidate.id === source?.messageId,
+                        );
+                        return (
+                          <EvidenceLink
+                            key={id}
+                            id={id}
+                            number={citationIds.indexOf(id) + 1}
+                            description={`${senderName(thread.participants, message?.senderId ?? null)}: “${source?.quote ?? 'Source unavailable'}”`}
+                            onClick={() => focusEvidence(id)}
+                          />
+                        );
+                      })}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -1861,6 +1917,14 @@ function App() {
                         onDismiss={() => dismissAction(action.id)}
                         onComplete={() => completeAction(action.id)}
                         onEvidence={() => focusEvidence(action.evidenceIds[0])}
+                        evidenceExpanded={action.evidenceIds.some((id) => {
+                          const source = evidence.find((candidate) => candidate.id === id);
+                          return (
+                            source?.messageId === focusedEvidence &&
+                            source?.start === focusedSpan?.start &&
+                            source?.end === focusedSpan?.end
+                          );
+                        })}
                       />
                     ))
                   ) : (
@@ -2360,7 +2424,7 @@ function MessageCard({
   participants: Participant[];
   expanded: boolean;
   focused: boolean;
-  highlightSpan: { start: number; end: number } | null;
+  highlightSpan: HighlightSpan | null;
   onReply: () => void;
   onToggle: () => void;
 }) {
@@ -2394,7 +2458,7 @@ function MessageCard({
         >
           {message.sentAt ? formatTimestamp(message.sentAt) : 'Date unknown'}
         </time>
-        {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+        <ChevronDown size={16} className={`message-chevron ${expanded ? 'is-expanded' : ''}`} />
       </button>
       <div
         hidden={!expanded}
@@ -2413,7 +2477,7 @@ function MessageCard({
           aria-label={`Read full mail from ${senderName(participants, message.senderId)}`}
         >
           <span>
-            {message.body.replace(/\s+/g, ' ').slice(0, 220)}
+            {message.body.slice(0, 220).trimEnd()}
             {message.body.length > 220 ? '…' : ''}
           </span>
           <span className="message-expand-label">
@@ -2435,21 +2499,45 @@ function MessageCard({
 function ReplyIcon() {
   return <Send size={13} />;
 }
-function highlightMessage(body: string, span: { start: number; end: number }) {
+function highlightMessage(body: string, span: HighlightSpan) {
   const { start, end } = span;
   if (start < 0 || end > body.length) return body;
   return (
     <>
       {body.slice(0, start)}
-      <mark className="source-highlight">{body.slice(start, end)}</mark>
+      <mark key={span.pulse} className="source-highlight">
+        {body.slice(start, end)}
+      </mark>
       {body.slice(end)}
     </>
   );
 }
-function EvidenceLink({ id, onClick }: { id: string; onClick: () => void }) {
+function EvidenceLink({
+  id,
+  onClick,
+  number,
+  description,
+}: {
+  id: string;
+  onClick: () => void;
+  number?: number;
+  description?: string;
+}) {
   return (
-    <button className="evidence-link" onClick={onClick} aria-label={`View source ${id}`}>
-      <span>Source</span> <ExternalLink size={11} />
+    <button
+      className={`evidence-link ${number ? 'citation-chip' : ''}`}
+      onClick={onClick}
+      aria-label={`View source ${id}`}
+      aria-description={description}
+      title={description}
+    >
+      {number ? (
+        <span>[{number}]</span>
+      ) : (
+        <>
+          <span>Source</span> <ExternalLink size={11} />
+        </>
+      )}
     </button>
   );
 }
@@ -2460,6 +2548,7 @@ function ActionCard({
   onDismiss,
   onComplete,
   onEvidence,
+  evidenceExpanded,
 }: {
   action: Extraction['actions'][number];
   completed: boolean;
@@ -2467,6 +2556,7 @@ function ActionCard({
   onDismiss: () => void;
   onComplete: () => void;
   onEvidence: () => void;
+  evidenceExpanded: boolean;
 }) {
   return (
     <div className={`action-card ${completed ? 'completed' : ''} ${dismissed ? 'dismissed' : ''}`}>
@@ -2495,8 +2585,12 @@ function ActionCard({
         <button className="text-button" onClick={onDismiss}>
           {dismissed ? 'Restore action' : 'Dismiss'}
         </button>
-        <button className="text-button source-button" onClick={onEvidence}>
-          View evidence <span>V</span>
+        <button
+          className="text-button source-button"
+          onClick={onEvidence}
+          aria-expanded={evidenceExpanded}
+        >
+          View evidence <ChevronDown size={13} className={evidenceExpanded ? 'is-expanded' : ''} />
         </button>
       </div>
     </div>
@@ -2532,8 +2626,10 @@ function BriefSection({
           <strong>{title}</strong>
         </span>
         <span className="section-meta">
-          {count > 0 && <span className="section-count">{count}</span>}
-          {active && count > 0 ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          <span className="section-count">{count}</span>
+          {count > 0 && (
+            <ChevronDown size={14} className={`section-chevron ${active ? 'is-expanded' : ''}`} />
+          )}
         </span>
       </button>
       {active && count > 0 && <div className="section-body">{children}</div>}
@@ -2547,6 +2643,25 @@ function EmptyState({ text }: { text: string }) {
       {text}
     </div>
   );
+}
+function OverviewSkeleton() {
+  return (
+    <div className="overview-skeleton" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </div>
+  );
+}
+function relativeTimestamp(value: string, now: string) {
+  const minutes = Math.floor((Date.parse(now) - Date.parse(value)) / 60_000);
+  if (!Number.isFinite(minutes)) return '';
+  if (minutes < 0) return formatDate(value);
+  if (minutes < 1) return 'now';
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h`;
+  if (minutes < 10080) return `${Math.floor(minutes / 1440)}d`;
+  return formatDate(value);
 }
 export default App;
 function OrderedSections({ children }: { children: ReactNode }) {

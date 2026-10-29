@@ -346,6 +346,7 @@ export async function createApp(options: AppOptions = {}) {
           version: t.version,
           subject: t.subject,
           latestSender: t.latestSender,
+          latestSentAt: t.messages.at(-1)?.sentAt ?? null,
           messageCount: t.messages.length,
           preview: t.preview,
           category: t.category,

@@ -128,12 +128,23 @@ describe('Workbench workflows', () => {
     expect(body.textContent).toContain('There is no take-home assignment to prepare.');
     await user.click(screen.getByRole('button', { name: 'Collapse message from Taylor Morgan' }));
     expect(body.hidden).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'View source e_windows' }));
+    const citation = screen.getByRole('button', { name: 'View source e_windows' });
+    expect(citation.textContent).toBe('[1]');
+    expect(citation.title).toContain('Taylor Morgan:');
+    expect(citation.title).toContain('Could you share two windows');
+    expect(citation.getAttribute('aria-description')).toBe(citation.title);
+    await user.click(citation);
     expect(body.hidden).toBe(false);
     expect(body.querySelector('mark')?.textContent).toContain('Could you share two windows');
+    expect(
+      screen.getByRole('button', { name: 'View evidence' }).getAttribute('aria-expanded'),
+    ).toBe('true');
     await user.click(screen.getByRole('button', { name: 'Collapse message from Taylor Morgan' }));
     expect(body.hidden).toBe(true);
     expect(body.querySelector('mark')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'View evidence' }).getAttribute('aria-expanded'),
+    ).toBe('false');
     expect(mocks.stream).not.toHaveBeenCalled();
   });
   it('requires fresh review after supplied facts change', async () => {

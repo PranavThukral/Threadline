@@ -31,6 +31,7 @@ export function offlineApi(path: string, options?: RequestInit): unknown {
       threads: currentRows().map(({ thread }) => ({
         ...thread,
         messageCount: thread.messages.length,
+        latestSentAt: thread.messages.at(-1)?.sentAt ?? null,
       })),
     };
   const id = path.split('/')[4];

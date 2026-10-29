@@ -17,3 +17,5 @@ data/
 .vercel
 .env*
 !.env.example
+.codex/
+.local/

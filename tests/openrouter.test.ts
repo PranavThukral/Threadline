@@ -65,7 +65,7 @@ function clientFor(text: string, finish = 'stop', cost = 0) {
   return { client: { chat: { send } } as unknown as RouterClient, send };
 }
 describe('OpenRouter grounding and streaming', () => {
-  it('computes exact offsets and identity itself and rejects fabricated quotes and owners', () => {
+  it('computes exact offsets and identity itself and degrades fabricated claims and owners', () => {
     const mail = createCustomMail(input),
       body = brief(mail);
     const result = groundedRouterBrief(mail, JSON.stringify(body));
@@ -75,21 +75,23 @@ describe('OpenRouter grounding and streaming', () => {
     expect(result.extraction.actions[0].owner.kind).toBe('viewer');
     expect(result.extraction.source).toBe('live');
     const fakeQuote = structuredClone(body);
-    fakeQuote.actions[0].quotes[0].quote = 'A request that was never sent';
-    expect(() => groundedRouterBrief(mail, JSON.stringify(fakeQuote))).toThrow(
-      'INVALID_EXTRACTION',
-    );
+    fakeQuote.actions[0].quotes = [
+      { messageId: mail.messages[0].id, quote: 'A request that was never sent' },
+    ];
+    const dropped = groundedRouterBrief(mail, JSON.stringify(fakeQuote));
+    expect(dropped.extraction.actions).toHaveLength(0);
+    expect(dropped.extraction.warnings.join(' ')).toContain('could not be grounded');
     const fakeOwner = structuredClone(body);
     fakeOwner.actions[0].ownerId = 'unknown-person';
-    expect(() => groundedRouterBrief(mail, JSON.stringify(fakeOwner))).toThrow(
-      'INVALID_EXTRACTION',
-    );
+    expect(
+      groundedRouterBrief(mail, JSON.stringify(fakeOwner)).extraction.actions[0].owner.kind,
+    ).toBe('unknown');
     const missingCitation = structuredClone(body);
     missingCitation.response.quotes = [];
     missingCitation.actions = [];
-    expect(() => groundedRouterBrief(mail, JSON.stringify(missingCitation))).toThrow(
-      'INVALID_EXTRACTION',
-    );
+    expect(
+      groundedRouterBrief(mail, JSON.stringify(missingCitation)).extraction.response.state,
+    ).toBe('unclear');
   });
   it('resolves reply need from a grounded current viewer request, without treating quoted or outbound requests as new obligations', () => {
     const mail = createCustomMail(input),
@@ -200,10 +202,10 @@ describe('OpenRouter grounding and streaming', () => {
       messages: [{ ...mail.messages[0], body: `> ${mail.messages[0].body}` }],
     };
     expect(groundedRouterBrief(quoted, JSON.stringify(confused)).extraction.response.state).toBe(
-      'yes',
+      'unclear',
     );
     expect(groundedRouterBrief(quoted, JSON.stringify(waitingOnly)).extraction.response.state).toBe(
-      'yes',
+      'unclear',
     );
   });
   it('pins the free model and zero price ceiling; forwards cancellation and excludes reasoning from displayed text', async () => {

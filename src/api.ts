@@ -47,6 +47,7 @@ import {
   type RouterClient,
 } from './openrouter-provider.js';
 import { createCustomMail, newMailSchema, pendingBrief } from './custom-mail.js';
+import { heuristicBrief } from './heuristic-brief.js';
 import {
   liveAnalysis,
   liveReply,
@@ -386,7 +387,7 @@ export async function createApp(options: AppOptions = {}) {
           'live',
           SCHEMA_VERSION,
           promptVersion,
-          'normalizer.v1',
+          'normalizer.v2',
           configuredModel,
         ].join(':'),
       )
@@ -806,18 +807,36 @@ export async function createApp(options: AppOptions = {}) {
           mode === 'recorded' ? 'recorded_bundle' : cached ? cached.cache.layer : 'provider',
       });
       if (kind === 'analyze') {
-        const result =
-          cached ??
-          (mode === 'live'
-            ? router
-              ? await routerAnalysis(router, thread, controller.signal)
-              : xai
-                ? await xaiAnalysis(xai, thread, controller.signal)
-                : await liveAnalysis(client!, thread, controller.signal)
-            : recorded(thread));
+        let result;
+        try {
+          result =
+            cached ??
+            (mode === 'live'
+              ? router
+                ? await routerAnalysis(router, thread, controller.signal)
+                : xai
+                  ? await xaiAnalysis(xai, thread, controller.signal)
+                  : await liveAnalysis(client!, thread, controller.signal)
+              : recorded(thread));
+        } catch (caught) {
+          // Validation failures still settle provider usage, but the fallback is
+          // not cached as an AI result: Fetch overview can retry the live model.
+          if (caught && typeof caught === 'object' && 'usage' in caught)
+            charge(caught.usage as ProviderUsage | null);
+          if (
+            mode !== 'live' ||
+            controller.signal.aborted ||
+            !['INVALID_EXTRACTION', 'INVALID_COVERAGE'].includes((caught as Error).message)
+          )
+            throw caught;
+          result = heuristicBrief(
+            thread,
+            'The AI overview failed source validation; this pattern-based overview is shown instead.',
+          );
+        }
         if ('usage' in result) charge(result.usage as ProviderUsage | null);
         controller.signal.throwIfAborted();
-        if (mode === 'live' && !cached) {
+        if (mode === 'live' && !cached && result.extraction.source === 'live') {
           if (thread.id.startsWith('mail-')) {
             if (store instanceof TursoStore)
               await store.cachePrivate(cacheKey(thread), current.id, {

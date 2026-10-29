@@ -6,7 +6,7 @@ import { analysisMessages, replyMessages, groundedRouterBrief } from './openrout
 // Explicit model and standard rates verified against the xAI catalog/pricing.
 // No aliases, automatic retries, model fallback, search or other billed tools.
 export const XAI_MODEL = 'grok-4.3';
-export const XAI_PROMPT_VERSION = 'threadline-xai.v1';
+export const XAI_PROMPT_VERSION = 'threadline-xai.v2';
 export const XAI_INPUT_RATE = 1.25;
 export const XAI_OUTPUT_RATE = 2.5;
 export const XAI_DAILY_BUDGET = 0.25;

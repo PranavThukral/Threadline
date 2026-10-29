@@ -1809,6 +1809,13 @@ function App() {
                   messages.
                 </div>
               )}
+              {extraction.validationStatus === 'degraded' && (
+                <div className="coverage-note">
+                  {extraction.promptVersion === 'threadline-heuristic.v1'
+                    ? 'Pattern-based overview — fetch the AI overview for a fuller read.'
+                    : 'Overview has source warnings. Review the cited evidence.'}
+                </div>
+              )}
               <div className="summary-block">
                 {extraction.summary.map((item) => (
                   <div className="summary-item" key={`${item.text}-${item.evidenceIds.join('-')}`}>

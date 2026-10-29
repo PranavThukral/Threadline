@@ -1,14 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import {
-  hashText,
-  makeEvidence,
-  viewer,
-  canonicalizeText,
-  owner,
-  type Thread,
-  type Extraction,
-} from './domain.js';
+import { heuristicBrief } from './heuristic-brief.js';
+import { hashText, viewer, canonicalizeText, type Thread } from './domain.js';
 
 export const newMailSchema = z.strictObject({
   subject: z.string().trim().min(1).max(160),
@@ -45,41 +38,5 @@ export function createCustomMail(input: z.infer<typeof newMailSchema>): Thread {
     version: hashText(JSON.stringify({ id, subject: input.subject, participants, messages })),
   };
 }
-export function pendingBrief(thread: Thread) {
-  const message = thread.messages[0];
-  const evidence = [makeEvidence(message, message.body.slice(0, 300), 'e_source')];
-  const extraction: Extraction = {
-    id: `pending-${thread.version}`,
-    threadId: thread.id,
-    threadVersion: thread.version,
-    source: 'recorded',
-    coverage: {
-      mode: 'full',
-      included: thread.messages.map((item) => item.id),
-      omitted: [],
-      reason: null,
-    },
-    summary: [
-      {
-        text: 'Fetch an overview to see the requests and next steps in this mail.',
-        basis: 'explicit',
-        evidenceIds: ['e_source'],
-      },
-    ],
-    actions: [],
-    questions: [],
-    commitments: [],
-    decisions: [],
-    deadlines: [],
-    response: { state: 'unclear', reason: 'This mail has not been analyzed yet.', evidenceIds: [] },
-    followUp: {
-      state: 'unclear',
-      reason: 'Fetch an overview first.',
-      waitingOn: owner('unknown'),
-      evidenceIds: [],
-    },
-    warnings: [],
-    createdAt: new Date().toISOString(),
-  };
-  return { extraction, evidence };
-}
+// Kept as an alias for existing callers; new mail receives a useful offline brief.
+export const pendingBrief = heuristicBrief;

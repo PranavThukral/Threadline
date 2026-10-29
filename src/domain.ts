@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { extractionSchema, evidenceSchema } from './contracts.js';
+import { sourceLocation } from './source-map.js';
 
 export type SourceMode = 'recorded' | 'live';
 export type CoverageMode = 'full' | 'partial' | 'none';
@@ -148,7 +149,7 @@ export const makeEvidence = (message: Message, quote: string, id: string): Evide
     start,
     end: start + quote.length,
     quote,
-    location: 'authored',
+    location: sourceLocation(message.body, start, start + quote.length),
   };
 };
 

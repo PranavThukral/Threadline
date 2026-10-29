@@ -100,6 +100,36 @@ describe('Direct xAI integration', () => {
     expect(result.evidence[0].quote).toBe(message.body.slice(0, 80));
     expect(result.extraction.validationStatus).toBe('valid');
   });
+  it('settles paid usage after invalid analysis while returning an uncached pattern-based overview', async () => {
+    const store = new RuntimeStore(':memory:');
+    const model = streaming('The overview could not be structured: {}');
+    const app = await createApp({ store, xai: model, live: true, logger: false });
+    try {
+      const cookie = String(
+        (await app.inject({ method: 'POST', url: '/api/v1/session', payload: {} })).headers[
+          'set-cookie'
+        ],
+      ).split(';')[0];
+      const thread = threads[0];
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/v1/threads/${thread.id}/analyze`,
+        headers: { cookie, 'idempotency-key': randomUUID() },
+        payload: { threadVersion: thread.version, mode: 'live' },
+      });
+      expect(response.body).toContain('analysis.completed');
+      expect(response.body).toContain('failed source validation');
+      expect(response.body).not.toContain('run.failed');
+      expect(store.db.prepare('SELECT amount,pending FROM costs').get()).toMatchObject({
+        amount: 0.001225,
+        pending: 0,
+      });
+      expect(store.db.prepare('SELECT * FROM cache').all()).toHaveLength(0);
+      expect(model.doStreamCalls).toHaveLength(1);
+    } finally {
+      await app.close();
+    }
+  });
   it('does not retry or replace a rejected paid request with a default draft', async () => {
     const model = streaming(
       '',

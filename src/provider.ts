@@ -3,9 +3,10 @@ import { z } from 'zod';
 import type { Extraction, Thread, Evidence } from './domain.js';
 import { hashText, validateExtraction } from './domain.js';
 import { modelResultSchema } from './contracts.js';
+import { firstJsonObject, sourceLocation } from './source-map.js';
 
 export const model = () => process.env.OPENAI_MODEL ?? 'gpt-5.4-mini-2026-03-17';
-export const PROMPT_VERSION = 'threadline-live.v3';
+export const PROMPT_VERSION = 'threadline-live.v4';
 export const SCHEMA_VERSION = 'extraction.v2';
 export const MAX_OUTPUT = 2200;
 export const MAX_PROMPT_BYTES = 96 * 1024;
@@ -70,26 +71,42 @@ export async function liveAnalysis(client: OpenAI, thread: Thread, signal: Abort
     { signal },
   );
   if (response.status !== 'completed' || signal.aborted) throw new Error('ANALYSIS_INCOMPLETE');
-  const result = modelResultSchema.parse(JSON.parse(response.output_text));
-  if (JSON.stringify(result.extraction.coverage) !== JSON.stringify(source.coverage))
-    throw new Error('INVALID_COVERAGE');
-  const extraction: Extraction = {
-    ...result.extraction,
-    id: `x_live_${hashText(response.output_text)}`,
-    threadId: thread.id,
-    threadVersion: thread.version,
-    source: 'live',
-    createdAt: new Date().toISOString(),
-    schemaVersion: SCHEMA_VERSION,
-    promptVersion: PROMPT_VERSION,
-    normalizerVersion: 'normalizer.v1',
-    modelConfigHash: hashText(model()),
-    contentHash: hashText(response.output_text),
-    validationStatus: 'valid',
-  };
-  if (validateExtraction(thread, extraction, result.evidence).length)
-    throw new Error('INVALID_EXTRACTION');
-  return { extraction, evidence: result.evidence as Evidence[], usage: response.usage };
+  try {
+    const result = modelResultSchema.parse(firstJsonObject(response.output_text));
+    if (JSON.stringify(result.extraction.coverage) !== JSON.stringify(source.coverage))
+      throw new Error('INVALID_COVERAGE');
+    const extraction: Extraction = {
+      ...result.extraction,
+      id: `x_live_${hashText(response.output_text)}`,
+      threadId: thread.id,
+      threadVersion: thread.version,
+      source: 'live',
+      createdAt: new Date().toISOString(),
+      schemaVersion: SCHEMA_VERSION,
+      promptVersion: PROMPT_VERSION,
+      normalizerVersion: 'normalizer.v2',
+      modelConfigHash: hashText(model()),
+      contentHash: hashText(response.output_text),
+      validationStatus: 'valid',
+    };
+    const evidence = result.evidence.map((span) => {
+      const message = thread.messages.find((message) => message.id === span.messageId);
+      return {
+        ...span,
+        location: message ? sourceLocation(message.body, span.start, span.end) : span.location,
+      };
+    });
+    if (validateExtraction(thread, extraction, evidence).length)
+      throw new Error('INVALID_EXTRACTION');
+    return { extraction, evidence: evidence as Evidence[], usage: response.usage };
+  } catch (caught) {
+    const error = new Error(
+      caught instanceof Error && caught.message === 'INVALID_COVERAGE'
+        ? 'INVALID_COVERAGE'
+        : 'INVALID_EXTRACTION',
+    );
+    throw Object.assign(error, { usage: response.usage });
+  }
 }
 export async function liveReply(
   client: OpenAI,

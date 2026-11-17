@@ -1,4 +1,4 @@
-import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+﻿import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import OpenAI from 'openai';
 import type { LanguageModel } from 'ai';
@@ -20,7 +20,13 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
-import { recordedEvidence, recordedExtractions, threads, appendScenario } from './fixtures.js';
+import {
+  recordedEvidence,
+  recordedExtractions,
+  threads,
+  appendScenario,
+  recordedTriage,
+} from './fixtures.js';
 import {
   validateExtraction,
   viewer,
@@ -46,7 +52,14 @@ import {
   RouterRateLimitError,
   type RouterClient,
 } from './openrouter-provider.js';
-import { createCustomMail, newMailSchema, pendingBrief } from './custom-mail.js';
+import {
+  createCustomMail,
+  newMailSchema,
+  pendingBrief,
+  appendMessageSchema,
+  appendCustomMessage,
+} from './custom-mail.js';
+import { deriveTriage, sanitizeTriage, type Triage } from './triage.js';
 import { heuristicBrief } from './heuristic-brief.js';
 import {
   liveAnalysis,
@@ -139,7 +152,7 @@ export async function createApp(options: AppOptions = {}) {
   const customMails = new Map<string, { session: string; thread: Thread; expires: number }>();
   const privateCache = new Map<
     string,
-    { extraction: Extraction; evidence: Evidence[]; created: number }
+    { extraction: Extraction; evidence: Evidence[]; triage?: Triage; created: number }
   >();
   const settled = new Map<string, Promise<void>>();
   const cleanup = setInterval(async () => {
@@ -319,9 +332,9 @@ export async function createApp(options: AppOptions = {}) {
     fixtureManifestVersion: '2026-10-06.2',
   }));
   const currentThread = async (request: FastifyRequest, thread: (typeof threads)[number]) => {
+    if (thread.id !== appendScenario.thread.id) return thread;
     const current = await session(request);
     return current &&
-      thread.id === appendScenario.thread.id &&
       (await store.scenario(current.id, thread.id)) === appendScenario.thread.version
       ? appendScenario.thread
       : thread;
@@ -341,17 +354,23 @@ export async function createApp(options: AppOptions = {}) {
     );
     return {
       threads: await Promise.all(
-        source.map(async (t) => ({
-          id: t.id,
-          version: t.version,
-          subject: t.subject,
-          latestSender: t.latestSender,
-          latestSentAt: t.messages.at(-1)?.sentAt ?? null,
-          messageCount: t.messages.length,
-          preview: t.preview,
-          category: t.category,
-          responseState: ((await cachedAnalysis(t)) ?? recorded(t)).extraction.response.state,
-        })),
+        source.map(async (t) => {
+          const brief = t.id.startsWith('mail-')
+            ? ((await cachedAnalysis(t)) ?? recorded(t))
+            : recorded(t);
+          return {
+            id: t.id,
+            version: t.version,
+            subject: t.subject,
+            latestSender: t.latestSender,
+            latestSentAt: t.messages.at(-1)?.sentAt ?? null,
+            messageCount: t.messages.length,
+            preview: t.preview,
+            category: t.category,
+            responseState: brief.extraction.response.state,
+            triage: brief.triage,
+          };
+        }),
       ),
       fixtureManifestVersion: '2026-10-06.2',
     };
@@ -371,13 +390,20 @@ export async function createApp(options: AppOptions = {}) {
     return thread ? currentThread(request, thread) : undefined;
   };
   const recorded = (thread: (typeof threads)[number]) => {
-    if (thread.id.startsWith('mail-')) return pendingBrief(thread);
-    if (thread.version === appendScenario.thread.version) return appendScenario;
+    if (thread.id.startsWith('mail-')) {
+      const brief = pendingBrief(thread);
+      return { ...brief, triage: deriveTriage(thread, brief.extraction, brief.evidence) };
+    }
+    if (thread.version === appendScenario.thread.version)
+      return {
+        ...appendScenario,
+        triage: recordedTriage(thread, appendScenario.extraction, appendScenario.evidence),
+      };
     const extraction = recordedExtractions.get(thread.id)!;
     const evidence = recordedEvidence(thread.id);
     if (validateExtraction(thread, extraction, evidence).length)
       throw new Error('INVALID_RECORDING');
-    return { extraction, evidence };
+    return { extraction, evidence, triage: recordedTriage(thread, extraction, evidence) };
   };
   const cacheKey = (thread: (typeof threads)[number]) =>
     createHmac('sha256', secret)
@@ -388,7 +414,7 @@ export async function createApp(options: AppOptions = {}) {
           'live',
           SCHEMA_VERSION,
           promptVersion,
-          'normalizer.v2',
+          'normalizer.v3',
           configuredModel,
         ].join(':'),
       )
@@ -402,13 +428,18 @@ export async function createApp(options: AppOptions = {}) {
               const cached = privateCache.get(key);
               return cached && Date.now() - cached.created < 3600000
                 ? {
-                    value: { extraction: cached.extraction, evidence: cached.evidence },
+                    value: {
+                      extraction: cached.extraction,
+                      evidence: cached.evidence,
+                      triage: cached.triage,
+                    },
                     created: cached.created,
                   }
                 : null;
             })()
         : await store.cached(key);
-    const value = row?.value as { extraction: Extraction; evidence: Evidence[] } | undefined;
+    const value = row?.value as
+      { extraction: Extraction; evidence: Evidence[]; triage?: Triage } | undefined;
     try {
       if (
         value &&
@@ -419,6 +450,9 @@ export async function createApp(options: AppOptions = {}) {
       )
         return {
           ...value,
+          triage:
+            sanitizeTriage(value.triage, thread, value.extraction, value.evidence) ??
+            deriveTriage(thread, value.extraction, value.evidence),
           cache: {
             layer:
               thread.id.startsWith('mail-') && !(store instanceof TursoStore) ? 'memory' : 'sqlite',
@@ -443,7 +477,62 @@ export async function createApp(options: AppOptions = {}) {
     const tag = `"${thread.version}"`;
     reply.header('ETag', tag);
     if (request.headers['if-none-match'] === tag) return reply.code(304).send();
-    return { thread, evidence: recorded(thread).evidence };
+    return { thread, ...((await cachedAnalysis(thread)) ?? recorded(thread)) };
+  });
+  app.post('/api/v1/threads/:id/messages', async (request, reply) => {
+    const current = await requireSession(request, reply);
+    if (!current) return;
+    const thread = await threadFor(request);
+    if (!thread || !thread.id.startsWith('mail-'))
+      return error(reply, request, 404, 'NOT_FOUND', 'Thread not found.');
+    const parsed = appendMessageSchema.safeParse(request.body);
+    if (!parsed.success || parsed.data.senderEmail?.toLowerCase() === viewer.email?.toLowerCase())
+      return error(reply, request, 400, 'INVALID_INPUT', 'Invalid message.');
+    if (parsed.data.threadVersion !== thread.version)
+      return error(
+        reply,
+        request,
+        409,
+        'VERSION_CONFLICT',
+        'This thread changed. Refresh before continuing.',
+      );
+    if (thread.messages.length >= 12)
+      return error(
+        reply,
+        request,
+        429,
+        'MAIL_LIMIT',
+        'This thread can hold up to twelve messages.',
+      );
+    const updated = appendCustomMessage(thread, parsed.data);
+    if (store instanceof TursoStore) {
+      if (!(await store.updateMail(updated, current.id, thread.version)))
+        return error(
+          reply,
+          request,
+          409,
+          'VERSION_CONFLICT',
+          'This thread changed. Refresh before continuing.',
+        );
+    } else {
+      const entry = customMails.get(thread.id)!;
+      if (entry.thread.version !== thread.version)
+        return error(
+          reply,
+          request,
+          409,
+          'VERSION_CONFLICT',
+          'This thread changed. Refresh before continuing.',
+        );
+      privateCache.delete(cacheKey(thread));
+      entry.thread = updated;
+    }
+    const brief = pendingBrief(updated);
+    return {
+      thread: updated,
+      ...brief,
+      triage: deriveTriage(updated, brief.extraction, brief.evidence),
+    };
   });
   app.post('/api/v1/threads/:id/append', async (request, reply) => {
     const current = await requireSession(request, reply);
@@ -468,7 +557,14 @@ export async function createApp(options: AppOptions = {}) {
         'The scenario has already changed. Refresh the thread.',
       );
     await store.append(current.id, thread.id, appendScenario.thread.version);
-    return appendScenario;
+    return {
+      ...appendScenario,
+      triage: recordedTriage(
+        appendScenario.thread,
+        appendScenario.extraction,
+        appendScenario.evidence,
+      ),
+    };
   });
   app.post('/api/v1/threads', async (request, reply) => {
     const current = await requireSession(request, reply);
@@ -514,7 +610,7 @@ export async function createApp(options: AppOptions = {}) {
           'This preview can hold up to ten added mails per visit.',
         );
     } else customMails.set(thread.id, entry);
-    return reply.code(201).send({ thread });
+    return reply.code(201).send({ thread, ...recorded(thread) });
   });
   app.post('/api/v1/reset', async (request, reply) => {
     const current = await requireSession(request, reply);
@@ -603,6 +699,14 @@ export async function createApp(options: AppOptions = {}) {
         'Live AI is unavailable. Use recorded mode.',
       );
     const replyBody = kind === 'reply' ? replyRequestSchema.parse(body) : null;
+    const option = replyBody?.optionId
+      ? (replyBody.optionId.startsWith('auth_')
+          ? recorded(thread)
+          : ((await cachedAnalysis(thread)) ?? recorded(thread))
+        ).triage.replyOptions.find((o) => o.id === replyBody.optionId)
+      : undefined;
+    if (replyBody?.optionId && (!option || option.intent !== replyBody.intent))
+      return error(reply, request, 400, 'INVALID_INPUT', 'Unknown reply option or intent.');
     if (replyBody && !recipientFor(thread).length)
       return error(
         reply,
@@ -611,7 +715,12 @@ export async function createApp(options: AppOptions = {}) {
         'RECIPIENT_UNAVAILABLE',
         'Sender identity is incomplete. Review the source before drafting.',
       );
-    if (replyBody && replyBody.intent === 'answer' && !replyBody.facts.length)
+    if (
+      replyBody &&
+      replyBody.intent === 'answer' &&
+      !replyBody.facts.length &&
+      (!option || option.needs !== null)
+    )
       return error(
         reply,
         request,
@@ -634,6 +743,14 @@ export async function createApp(options: AppOptions = {}) {
         422,
         'RECORDED_FACTS_UNSUPPORTED',
         'Recorded mode cannot generate custom facts. Edit the acknowledgment directly, or enable live drafting.',
+      );
+    if (replyBody && mode === 'recorded' && replyBody.intent === 'answer')
+      return error(
+        reply,
+        request,
+        422,
+        'RECORDED_FACTS_UNSUPPORTED',
+        'Add your facts and enable live AI to generate an answer.',
       );
     const rawKey = request.headers['idempotency-key'];
     if (typeof rawKey !== 'string' || !/^[A-Za-z0-9_-]{8,128}$/.test(rawKey))
@@ -684,7 +801,7 @@ export async function createApp(options: AppOptions = {}) {
       maxCost = router
         ? 0
         : xai
-          ? xaiReservation(thread, replyBody?.intent, replyBody?.facts)
+          ? xaiReservation(thread, replyBody?.intent, replyBody?.facts, option?.approach)
           : Math.ceil(100000 * inputRate + (kind === 'reply' ? 500 : MAX_OUTPUT) * outputRate) /
             1e6;
     }
@@ -837,29 +954,26 @@ export async function createApp(options: AppOptions = {}) {
         }
         if ('usage' in result) charge(result.usage as ProviderUsage | null);
         controller.signal.throwIfAborted();
-        if (mode === 'live' && !cached && result.extraction.source === 'live') {
-          if (thread.id.startsWith('mail-')) {
-            if (store instanceof TursoStore)
-              await store.cachePrivate(cacheKey(thread), current.id, {
-                extraction: result.extraction,
-                evidence: result.evidence,
-              });
-            else
-              privateCache.set(cacheKey(thread), {
-                extraction: result.extraction,
-                evidence: result.evidence,
-                created: Date.now(),
-              });
-          } else
-            await store.cache(cacheKey(thread), {
-              extraction: result.extraction,
-              evidence: result.evidence,
-            });
+        const brief = {
+          extraction: result.extraction,
+          evidence: result.evidence,
+          triage:
+            sanitizeTriage(
+              'triage' in result ? result.triage : null,
+              thread,
+              result.extraction,
+              result.evidence,
+            ) ?? deriveTriage(thread, result.extraction, result.evidence),
+        };
+        if (mode === 'live' && !cached && brief.extraction.source === 'live') {
+          if (!thread.id.startsWith('mail-')) await store.cache(cacheKey(thread), brief);
+          else if (store instanceof TursoStore)
+            await store.cachePrivate(cacheKey(thread), current.id, brief);
+          else privateCache.set(cacheKey(thread), { ...brief, created: Date.now() });
         }
         await emit('analysis.phase', { phase: 'validating' });
         await emit('analysis.completed', {
-          extraction: result.extraction,
-          evidence: result.evidence,
+          ...brief,
           serverMetrics: { serverDurationMs: performance.now() - started },
         });
       } else {
@@ -868,8 +982,14 @@ export async function createApp(options: AppOptions = {}) {
         let text: string;
         if (mode === 'live') {
           const result = xai
-            ? await xaiReply(xai, thread, intent, facts, controller.signal, (delta) =>
-                emit('draft.delta', { text: delta }),
+            ? await xaiReply(
+                xai,
+                thread,
+                intent,
+                facts,
+                controller.signal,
+                (delta) => emit('draft.delta', { text: delta }),
+                option?.approach,
               )
             : await (router ? routerReply : liveReply)(
                 (router ?? client!) as RouterClient & OpenAI,
@@ -878,6 +998,7 @@ export async function createApp(options: AppOptions = {}) {
                 facts,
                 controller.signal,
                 (delta) => emit('draft.delta', { text: delta }),
+                option?.approach,
               );
           text = result.text;
           charge(result.usage);
@@ -936,7 +1057,7 @@ export async function createApp(options: AppOptions = {}) {
           : errorCode === 'XAI_CREDIT_LIMIT'
             ? `The xAI account has no available API credit or has reached its account spending limit. ${retained}`
             : errorCode === 'PROVIDER_DAILY_LIMIT'
-              ? `OpenRouter’s free daily allowance is used.${retryMinutes ? ` Live AI resumes in about ${retryMinutes} minutes.` : ' Try again after the daily allowance resets.'} ${retained}`
+              ? `OpenRouterâ€™s free daily allowance is used.${retryMinutes ? ` Live AI resumes in about ${retryMinutes} minutes.` : ' Try again after the daily allowance resets.'} ${retained}`
               : errorCode === 'PROVIDER_RATE_LIMITED'
                 ? `${xai ? 'xAI has temporarily limited requests' : 'OpenRouter has temporarily limited free requests'}. Try again later. ${retained}`
                 : timedOut

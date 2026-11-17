@@ -23,7 +23,12 @@ export function sourceRegions(body: string): SourceRegion[] {
       outlook
     )
       history = true;
-    if (text === '-- ' || text === '--') signature = true;
+    if (
+      text === '-- ' ||
+      text === '--' ||
+      /^\s*(?:best(?: regards)?|kind regards|regards|sincerely|cheers)[,!]?\s*$/i.test(text)
+    )
+      signature = true;
     return {
       start: line.index!,
       end: line.index! + line[0].length,

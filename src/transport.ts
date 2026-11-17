@@ -112,7 +112,13 @@ export async function api<T>(path: string, options?: RequestInit): Promise<T> {
 }
 export async function stream(
   path: string,
-  body: { threadVersion: string; mode: SourceMode; intent?: string; facts?: string[] },
+  body: {
+    threadVersion: string;
+    mode: SourceMode;
+    intent?: string;
+    facts?: string[];
+    optionId?: string;
+  },
   onEvent: (event: StreamEvent) => void,
   signal: AbortSignal,
 ) {

@@ -1,16 +1,27 @@
-import bundle from './recorded-bundle.json' with { type: 'json' };
-import type { Thread } from './domain.js';
+﻿import bundle from './recorded-bundle.json' with { type: 'json' };
+import type { Thread, Extraction, Evidence } from './domain.js';
+import { deriveTriage, type Triage } from './triage.js';
 import type { StreamEvent } from './transport.js';
 import { recordedDraft, recipientFor, lintDraft } from './workflow.js';
 import { viewer } from './viewer.js';
 import { workspaceStorage } from './local-state.js';
 
+type OfflineRow = {
+  thread: Thread;
+  extraction: Extraction;
+  evidence: Evidence[];
+  triage?: Triage;
+  appendScenario?: OfflineRow | null;
+};
 const currentRows = () =>
-  bundle.map((row) =>
-    workspaceStorage.getItem(`threadline.append.${row.thread.id}`) === 'true' && row.appendScenario
-      ? row.appendScenario
-      : row,
-  );
+  (bundle as unknown as OfflineRow[]).map((original) => {
+    const row =
+      workspaceStorage.getItem(`threadline.append.${original.thread.id}`) === 'true' &&
+      original.appendScenario
+        ? original.appendScenario
+        : original;
+    return { ...row, triage: row.triage ?? deriveTriage(row.thread, row.extraction, row.evidence) };
+  });
 export function offlineApi(path: string, options?: RequestInit): unknown {
   if (path.endsWith('/reset')) {
     workspaceStorage.removeItem('threadline.append.waiting-on-reply');
@@ -28,8 +39,15 @@ export function offlineApi(path: string, options?: RequestInit): unknown {
     };
   if (path.endsWith('/threads'))
     return {
-      threads: currentRows().map(({ thread }) => ({
-        ...thread,
+      threads: currentRows().map(({ thread, extraction, triage }) => ({
+        id: thread.id,
+        version: thread.version,
+        subject: thread.subject,
+        latestSender: thread.latestSender,
+        preview: thread.preview,
+        category: thread.category,
+        responseState: extraction.response.state,
+        triage,
         messageCount: thread.messages.length,
         latestSentAt: thread.messages.at(-1)?.sentAt ?? null,
       })),
@@ -38,7 +56,7 @@ export function offlineApi(path: string, options?: RequestInit): unknown {
   const row = currentRows().find((item) => item.thread.id === id);
   if (!row) throw new Error('Thread not found in the recorded demo.');
   if (path.endsWith('/append')) {
-    const original = bundle.find((item) => item.thread.id === id);
+    const original = (bundle as unknown as OfflineRow[]).find((item) => item.thread.id === id);
     if (
       !original?.appendScenario ||
       JSON.parse(String(options?.body ?? '{}')).threadVersion !== row.thread.version ||
@@ -46,11 +64,25 @@ export function offlineApi(path: string, options?: RequestInit): unknown {
     )
       throw new Error('The scenario changed. Refresh the thread.');
     workspaceStorage.setItem(`threadline.append.${id}`, 'true');
-    return original.appendScenario;
+    const next = original.appendScenario;
+    return {
+      ...next,
+      triage: next.triage ?? deriveTriage(next.thread, next.extraction, next.evidence),
+    };
   }
   if (path.includes('/intelligence'))
-    return { state: 'ready', extraction: row.extraction, evidence: row.evidence };
-  return { thread: row.thread, evidence: row.evidence };
+    return {
+      state: 'ready',
+      extraction: row.extraction,
+      evidence: row.evidence,
+      triage: row.triage,
+    };
+  return {
+    thread: row.thread,
+    extraction: row.extraction,
+    evidence: row.evidence,
+    triage: row.triage,
+  };
 }
 export async function offlineStream(
   path: string,
@@ -82,7 +114,11 @@ export async function offlineStream(
   };
   emit('run.started', { source: 'recorded', cacheLayer: 'recorded_bundle' });
   if (path.endsWith('/analyze')) {
-    emit('analysis.completed', { extraction: row.extraction, evidence: row.evidence });
+    emit('analysis.completed', {
+      extraction: row.extraction,
+      evidence: row.evidence,
+      triage: row.triage,
+    });
     return;
   }
   const thread = row.thread as Thread;

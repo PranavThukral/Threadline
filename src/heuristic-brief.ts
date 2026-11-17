@@ -10,8 +10,7 @@ import { DATE_PHRASES, resolveDatePhrase } from './date-resolution.js';
 import { isAuthored, sentenceSpans, sourceLocation } from './source-map.js';
 import { mergeAndLink } from './brief-normalization.js';
 
-export const HEURISTIC_WARNING =
-  'Pattern-based overview — fetch the AI overview for a fuller read.';
+export const HEURISTIC_WARNING = 'Quick read based on patterns in the latest message.';
 
 // "Also, could you please send X?" -> "Send X". Falls back to the sentence.
 export function taskTitle(sentence: string) {
@@ -114,9 +113,31 @@ export function heuristicBrief(thread: Thread, failureWarning?: string) {
   for (const sentence of sentences) {
     if (sentence.end - sentence.start > 3000) continue;
     const text = message.body.slice(sentence.start, sentence.end);
+    const sender = thread.participants.find((p) => p.id === message.senderId);
+    if (
+      sender &&
+      extraction.commitments.length < 5 &&
+      /^I(?: will|['’]ll) (?:send|deliver|finish|share|review|submit|confirm|prepare)\b/i.test(
+        text,
+      ) &&
+      !/\b(?:if|unless|maybe|might)\b/i.test(text)
+    ) {
+      extraction.commitments.push({
+        id: `c_pattern_${extraction.commitments.length}`,
+        text,
+        owner: owner(
+          outgoing ? 'viewer' : 'participant',
+          [sender.id],
+          outgoing ? 'You' : sender.name,
+        ),
+        state: 'pending',
+        evidenceIds: [cite(sentence.start, sentence.end)],
+        completionEvidenceIds: [],
+      });
+    }
     const question = text.endsWith('?');
     const request =
-      /\b(?:could|can|would) you\b|\bplease\s+|\blet me know\b/i.test(text) ||
+      /\b(?:could|can|would|will) you\b|\bplease\s+|\blet me know\b/i.test(text) ||
       /^(?:(?:also|and),?\s+)?(?:send|share|confirm|review)\b/i.test(text);
     if (
       (!question && !request) ||

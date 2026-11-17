@@ -143,6 +143,7 @@ export const analyzeRequestSchema = z.strictObject({
 export const replyRequestSchema = analyzeRequestSchema.extend({
   intent: z.enum(['acknowledge', 'answer', 'clarify']),
   facts: z.array(z.string().trim().min(1).max(300)).max(5),
+  optionId: z.string().min(1).max(40).optional(),
 });
 export const metricSchema = z.strictObject({
   id: z.uuid(),

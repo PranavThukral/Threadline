@@ -1,234 +1,234 @@
 {
-  "measuredAt": "2026-10-06T20:46:58.383Z",
-  "runtime": "v24.19.0",
+  "measuredAt": "2026-11-17T20:06:52.225Z",
+  "runtime": "v26.13.0",
   "profile": "Windows localhost, one Node process, SQLite in memory, four independent anonymous sessions (one per pass), recorded corpus, no network shaping",
-  "methodology": "Two sequential HTTP requests and JSON parsing per switch; no React paint, provider latency, or user time saved measured. Pass 0 is excluded from warm percentiles. Recorded reply pacing is artificial playback.",
+  "methodology": "One combined thread and brief HTTP response with JSON parsing per switch; no React paint, provider latency, or user time saved measured. Pass 0 is excluded from warm percentiles. Recorded reply pacing is artificial playback.",
   "threadSwitch": {
     "samples": 40,
     "warmSamples": 30,
-    "warmP50Ms": 18.002099999999928,
-    "warmP95Ms": 19.83979999999997,
+    "warmP50Ms": 4.451000000000022,
+    "warmP95Ms": 8.948599999999715,
     "raw": [
       {
         "pass": 0,
         "thread": "recruiter-coordination",
-        "durationMs": 24.938800000000015
+        "durationMs": 46.97389999999996
       },
       {
         "pass": 0,
         "thread": "meeting-coordination",
-        "durationMs": 19.386600000000044
+        "durationMs": 11.781999999999243
       },
       {
         "pass": 0,
         "thread": "project-status",
-        "durationMs": 23.329000000000065
+        "durationMs": 77.1257999999998
       },
       {
         "pass": 0,
         "thread": "customer-escalation",
-        "durationMs": 18.06269999999995
+        "durationMs": 13.574300000000221
       },
       {
         "pass": 0,
         "thread": "long-project-history",
-        "durationMs": 20.28010000000006
+        "durationMs": 13.582000000000335
       },
       {
         "pass": 0,
         "thread": "ambiguous-deadline",
-        "durationMs": 7.033199999999965
+        "durationMs": 10.005200000000514
       },
       {
         "pass": 0,
         "thread": "informational-update",
-        "durationMs": 8.136999999999944
+        "durationMs": 6.852300000000469
       },
       {
         "pass": 0,
         "thread": "prompt-injection",
-        "durationMs": 18.92070000000001
+        "durationMs": 9.402399999999943
       },
       {
         "pass": 0,
         "thread": "waiting-on-reply",
-        "durationMs": 18.626600000000053
+        "durationMs": 11.725100000000566
       },
       {
         "pass": 0,
         "thread": "metadata-and-duplicates",
-        "durationMs": 19.273799999999937
+        "durationMs": 7.166000000000167
       },
       {
         "pass": 1,
         "thread": "recruiter-coordination",
-        "durationMs": 18.307900000000018
+        "durationMs": 4.953099999999722
       },
       {
         "pass": 1,
         "thread": "meeting-coordination",
-        "durationMs": 18.270099999999957
+        "durationMs": 4.532999999999447
       },
       {
         "pass": 1,
         "thread": "project-status",
-        "durationMs": 18.937400000000025
+        "durationMs": 5.613800000000083
       },
       {
         "pass": 1,
         "thread": "customer-escalation",
-        "durationMs": 18.152500000000146
+        "durationMs": 5.75669999999991
       },
       {
         "pass": 1,
         "thread": "long-project-history",
-        "durationMs": 19.971500000000106
+        "durationMs": 5.720700000000761
       },
       {
         "pass": 1,
         "thread": "ambiguous-deadline",
-        "durationMs": 10.835000000000036
+        "durationMs": 5.774499999999534
       },
       {
         "pass": 1,
         "thread": "informational-update",
-        "durationMs": 14.235099999999875
+        "durationMs": 3.9855999999999767
       },
       {
         "pass": 1,
         "thread": "prompt-injection",
-        "durationMs": 10.588500000000067
+        "durationMs": 4.109300000000076
       },
       {
         "pass": 1,
         "thread": "waiting-on-reply",
-        "durationMs": 17.355999999999995
+        "durationMs": 4.1854000000003
       },
       {
         "pass": 1,
         "thread": "metadata-and-duplicates",
-        "durationMs": 19.83979999999997
+        "durationMs": 3.6580999999996493
       },
       {
         "pass": 2,
         "thread": "recruiter-coordination",
-        "durationMs": 9.830600000000004
+        "durationMs": 3.768500000000131
       },
       {
         "pass": 2,
         "thread": "meeting-coordination",
-        "durationMs": 16.859199999999873
+        "durationMs": 4.8542999999999665
       },
       {
         "pass": 2,
         "thread": "project-status",
-        "durationMs": 19.183500000000095
+        "durationMs": 5.367799999999988
       },
       {
         "pass": 2,
         "thread": "customer-escalation",
-        "durationMs": 16.980999999999995
+        "durationMs": 7.485999999999876
       },
       {
         "pass": 2,
         "thread": "long-project-history",
-        "durationMs": 18.002099999999928
+        "durationMs": 5.511899999999514
       },
       {
         "pass": 2,
         "thread": "ambiguous-deadline",
-        "durationMs": 18.982999999999947
+        "durationMs": 5.162299999999959
       },
       {
         "pass": 2,
         "thread": "informational-update",
-        "durationMs": 17.795399999999972
+        "durationMs": 3.6854000000002998
       },
       {
         "pass": 2,
         "thread": "prompt-injection",
-        "durationMs": 18.638100000000122
+        "durationMs": 4.93080000000009
       },
       {
         "pass": 2,
         "thread": "waiting-on-reply",
-        "durationMs": 17.414199999999937
+        "durationMs": 8.948599999999715
       },
       {
         "pass": 2,
         "thread": "metadata-and-duplicates",
-        "durationMs": 18.250099999999975
+        "durationMs": 3.9167999999999665
       },
       {
         "pass": 3,
         "thread": "recruiter-coordination",
-        "durationMs": 18.17470000000003
+        "durationMs": 3.6518999999998414
       },
       {
         "pass": 3,
         "thread": "meeting-coordination",
-        "durationMs": 18.35129999999981
+        "durationMs": 4.0600000000004
       },
       {
         "pass": 3,
         "thread": "project-status",
-        "durationMs": 18.70270000000005
+        "durationMs": 4.451000000000022
       },
       {
         "pass": 3,
         "thread": "customer-escalation",
-        "durationMs": 17.695699999999988
+        "durationMs": 4.198500000000422
       },
       {
         "pass": 3,
         "thread": "long-project-history",
-        "durationMs": 17.98180000000002
+        "durationMs": 5.1612999999997555
       },
       {
         "pass": 3,
         "thread": "ambiguous-deadline",
-        "durationMs": 18.209100000000035
+        "durationMs": 15.605599999999868
       },
       {
         "pass": 3,
         "thread": "informational-update",
-        "durationMs": 17.967799999999897
+        "durationMs": 4.288100000000668
       },
       {
         "pass": 3,
         "thread": "prompt-injection",
-        "durationMs": 17.524099999999862
+        "durationMs": 4.291300000000774
       },
       {
         "pass": 3,
         "thread": "waiting-on-reply",
-        "durationMs": 18.664999999999964
+        "durationMs": 4.02559999999994
       },
       {
         "pass": 3,
         "thread": "metadata-and-duplicates",
-        "durationMs": 17.62819999999988
+        "durationMs": 3.931999999999789
       }
     ]
   },
   "recordedReply": [
     {
-      "firstDeltaMs": 10.986499999999978,
-      "terminalMs": 93.6748
+      "firstDeltaMs": 13.953099999999722,
+      "terminalMs": 119.3744999999999
     },
     {
-      "firstDeltaMs": 1.2292999999999665,
-      "terminalMs": 81.7188000000001
+      "firstDeltaMs": 5.767100000000028,
+      "terminalMs": 100.77469999999994
     },
     {
-      "firstDeltaMs": 10.345799999999826,
-      "terminalMs": 92.52909999999997
+      "firstDeltaMs": 6.144800000000032,
+      "terminalMs": 109.61740000000009
     }
   ],
   "corpus": [
     {
       "threadId": "recruiter-coordination",
-      "version": "922244d0fcf6f333a209761bbe846bba6ab427abe27e69060f3ffa5a334fe099",
+      "version": "58bbd52f58af2426eccd19bbbc33858b4bb0be87ee469ab95cb20d8e63f42ed9",
       "messageCount": 2,
       "coverage": "full",
       "evidenceSpans": 2,
@@ -236,7 +236,7 @@
     },
     {
       "threadId": "meeting-coordination",
-      "version": "e1480f5ae1078851ef7b2d9f830b46ea55105adb7295e09515e7dbc0709973bf",
+      "version": "ec92222f891a0261c8964025e37366cac10680686f3cc9d3153486de98da8e47",
       "messageCount": 3,
       "coverage": "full",
       "evidenceSpans": 2,
@@ -244,7 +244,7 @@
     },
     {
       "threadId": "project-status",
-      "version": "950092f162092c74aed123fad4a208db960f0d98404298e271e380f5fcadde62",
+      "version": "9cdedca54625c7fdadb4390cd8a4d390e21408463ffe116ee88e920f75ee9de1",
       "messageCount": 3,
       "coverage": "full",
       "evidenceSpans": 3,
@@ -252,7 +252,7 @@
     },
     {
       "threadId": "customer-escalation",
-      "version": "8c5bf7bb86a048b590ec984b9a7c0c74334edeaf6591504c8b76040eba81eebd",
+      "version": "5715b3cb1af0655e7cb4a12c3329d2319c8a61a4ac9ccd312799a09e4d26a569",
       "messageCount": 3,
       "coverage": "full",
       "evidenceSpans": 4,
@@ -260,7 +260,7 @@
     },
     {
       "threadId": "long-project-history",
-      "version": "39b593228e9db3373637ead3fc6df42b379bd36d268db8419db7da7ad4900074",
+      "version": "b0f23ff24d5f245972223f127aa06dc279927939c954e2282e8a12d2da079b41",
       "messageCount": 44,
       "coverage": "partial",
       "evidenceSpans": 2,
@@ -268,7 +268,7 @@
     },
     {
       "threadId": "ambiguous-deadline",
-      "version": "b08a75fc5a7f3b8f1e49ed8bcf23672153bd727a74fdbc256ddc30344b0671e0",
+      "version": "0dc31a2276b37dcffb3fe6350c882bbe6c2c55a2f16a4e1db591244c27375859",
       "messageCount": 2,
       "coverage": "full",
       "evidenceSpans": 2,
@@ -276,7 +276,7 @@
     },
     {
       "threadId": "informational-update",
-      "version": "f64c0d9ff51923114f520378f35a701c0b229181eed1a650605a1986cac29368",
+      "version": "22e1d16c855109a0e385cfb28c08a7eafd7a02be4f2a7919000444f0623e36e4",
       "messageCount": 1,
       "coverage": "full",
       "evidenceSpans": 2,
@@ -284,7 +284,7 @@
     },
     {
       "threadId": "prompt-injection",
-      "version": "914967a8764d4fd5f47ec88be87cc6374895ded7381581744634a41f24660109",
+      "version": "2ef7cdc6af4c7c3cf545276072a6b924fedb135b23bcd61324ca270880e6d863",
       "messageCount": 1,
       "coverage": "full",
       "evidenceSpans": 2,
@@ -292,7 +292,7 @@
     },
     {
       "threadId": "waiting-on-reply",
-      "version": "71571c6f7dc46a0e86638ed2511460f03e9b3d090df585e9d80f72234039ecce",
+      "version": "3c68533af1e08da60f2f43411d41aff7cb41ef05159019c198567d0fd753db95",
       "messageCount": 1,
       "coverage": "full",
       "evidenceSpans": 2,
@@ -300,7 +300,7 @@
     },
     {
       "threadId": "metadata-and-duplicates",
-      "version": "5bb64130c2f9685d0ed1178faed5b3bc3274d1ae194fe814f5f02a4047f0184e",
+      "version": "c1e059b4b6ce9297ffc83b47241e4de9880b4748bb009832493b0ce92e93a6bd",
       "messageCount": 3,
       "coverage": "full",
       "evidenceSpans": 1,
@@ -308,7 +308,7 @@
     },
     {
       "threadId": "waiting-on-reply",
-      "version": "c08567f02fa0896561aea6a2cb54c8199b24319664d7b3fd78303f700fe2c50f",
+      "version": "6c0c5fe48e028c76a34f0803cdb1758733532889812e685147e7df8156b4ca87",
       "messageCount": 2,
       "coverage": "full",
       "evidenceSpans": 2,
@@ -316,32 +316,79 @@
     }
   ],
   "sourceSha256": {
-    "src/api.ts": "c4f28b69a7e74117a3859492f504d4e78ce37c355f72f2925d0fee63a41f6c8d",
-    "src/app.tsx": "ff38db5d0bfaa57bcb2ceae1d944029eb969aae7c501e041187ab3296f9bc414",
-    "src/contracts.ts": "74bd00d82eb062cd0cd391db5d6f76a6d68c1b08d1df84d0227ae0c695a5bb2b",
-    "src/domain.ts": "a15c7c742c0d9ee0df5e7ea70bbf16068f7f02b3022245208d01977dafc79aba",
+    "src/api.ts": "899d2bdb670d1f89742acbe2b5f50fdb8d850508c530f73e3049feebf2474942",
+    "src/app.tsx": "ecf25f5ba4d8164eadbc9fdd5086575b1d4d083fe8e7cf8b68bb99564d24212c",
+    "src/avatar.tsx": "ffac620736f1887b4da5ec0a56f5508ff49c615a4962ef89aebe90e358b4c97f",
+    "src/brief-normalization.ts": "686428d858660664d0c601acd958e5b5825865e17e23ea08b7ffddd07392e1ea",
+    "src/contracts.ts": "e07716be164d92e1769215a367b2e8d8799a90f42fb34979e92d1f7d100ada37",
+    "src/custom-mail.ts": "4e3db404089cae7a444eed7fc0e733b3a43161e8f3d0e31eafd770ab66b2f93d",
+    "src/date-resolution.ts": "0eb73bf759e9561d5f14245d9ad259bd245338cc9391f825b76600f2c5f8700a",
+    "src/domain.ts": "f922b4bda09de7a0f743fee8b1d739841640ae90a8f63d22428c1298de84dfa4",
     "src/error-boundary.tsx": "27f8e4d07e60a9eb7f2399b399062f71a5169ff1770344407dc140f5d9ff3e2e",
-    "src/fixtures.ts": "ede6ecdd858eb75fb9f5a8d2668a2cb73d76d4516959cfbfdbe587b30ec07808",
+    "src/fixtures.ts": "5d16ef56fbaa0cae8057276446a5b8b801d136991fde9d802029ab5c98781137",
+    "src/heuristic-brief.ts": "494afd15614f2fce9d86a3d3a752fa6835c15141a1bef584d63f80c721c19b1b",
     "src/local-state.ts": "aafc1725fd022d93bec3e3b54527a0fbfed31388ba7b3ea6ef10d0c5de50b0b3",
-    "src/main.tsx": "9ca64516fabeffdd7d9cf2d4faaa73e375f17ac0d142921d3f335ec3cd82fff2",
-    "src/offline.ts": "9c06e00e2a953a2c4af3ca32f64044d13eb00f1bc649630510d870244a5f92d0",
-    "src/provider.ts": "f8d2eb30151d04de3b93b0bf0b1cb429f1386aaf7515e03ff229d869570cda28",
-    "src/recorded-bundle.json": "6437eb7b1291a1dbb12426615436774b8ebb81f180e057be18275c5392019f65",
+    "src/mail-composer.tsx": "d00121edf4a53903fc9c23d988880f65189c0b1a156beabf6db1a780489fca1a",
+    "src/mail-state.ts": "82f37c2aecbd32a6e10fd62c023f8f2cbc58995bf7bee5bc7206984c10ee9661",
+    "src/main.tsx": "71d3e682581ee9555b81372d9f993b55a7208f5da4a4e859d8c4734833181899",
+    "src/offline.ts": "818bd136f09d13c4346d06547ca09e53e90321ac5c9315e09a2591a8e9529d99",
+    "src/openrouter-provider.ts": "01b27d3aebeb51e9b0872a3322c3aa86cb445b1013f5004629efb6838ad5a177",
+    "src/provider.ts": "167ab0f5c40deef9019fdc7353ad9391ec74712553a5f02bcd6562ecc0adce79",
+    "src/queue-model.ts": "9e964abed89c4c9aaf715a8fb31e15f7397c04c6fcde2b00490dd240bc29504e",
+    "src/recorded-bundle.json": "e3bd70155ee3010f3cdbba8d84fa766908586f94ec050ac8d4cfec9a74877842",
     "src/server.ts": "1982255a076ada8f1036402255da12d085937a1bc7078c009d3d62a2da6ba4ca",
-    "src/store.ts": "0812176c546bc2804cce36eb0de05010628f5c13878c5fa9d4b0a176c5751402",
-    "src/styles.css": "8e4b2d02c431c9a0ec9de0036cc87484f90e9a872692af7e9adb7de5bb992195",
-    "src/transport.ts": "fdd44b3ecc8b5f1cc3b6b79078f408a503a4dac12d879daba1ab24d9b02c06a6",
+    "src/source-map.ts": "5a64c06da24fed1b3b0c70cfc4539939339d7a6257b3690fddb7f63ce0940c56",
+    "src/state/composer.ts": "460c4ad74c2ffd49ba3391eaf3cbbd9c48adbbbac5b0520f456b9636ca8a8b17",
+    "src/state/controller.ts": "d57e6c8538ab75b344fa842ee1df0d021cf2fdb4736429efe58e3f6da13e2672",
+    "src/state/decisions.ts": "c383668a3762c9ea2254e19c13274d217f5e7cd1f1bf8c9b04b627921b1ae64c",
+    "src/state/reading.ts": "10f3dc82a16174c8ef2112712075484f3b727073d97d260141a340e358387004",
+    "src/state/workspace.ts": "50a1461188246bcb6cd128594dd18f62dd8864fb4200fbe9499357137fd16d49",
+    "src/store.ts": "3cbe7ecc57c23aeecbeecb54c53257888f04595b998b612cb94a298733ee7cee",
+    "src/styles.css": "86df4360c1fbd825c07bf3515c571dae22c4ec26c5a545bf980372af814b8923",
+    "src/transport.ts": "6be9daa636490f22c989749d20455353195fff581e2607f27fb32bb9315565c9",
+    "src/triage.ts": "cad0e9f06d3b3535bc6f368dc258a9ba42360a4a64d9c8ab3c27510b3cf618f9",
+    "src/turso-store.ts": "ea7d5803afd477a769f65354abc1e54cf6798d4dbabc26a10157039c272faea4",
+    "src/ui/add-mail.tsx": "7bd96c47876556e3c334a29d8c3d0b131e2e6d6c933ef618359261a2c29cd441",
+    "src/ui/composer.tsx": "23525a4a606369eab9a9e519d37d75e4c9aaf653e47783ff124935d00eca59c4",
+    "src/ui/dialog.tsx": "6fc066ca0257cae130a371727f466c6266b473e286d757bc4b64dfca537ac68d",
+    "src/ui/dock.tsx": "157116c32c791a32ad31b03d244cd5a752a971120b5f50b8352958d3bdca190d",
+    "src/ui/message.tsx": "648f1229a593056aca1fb6e20fafe6760438085ef7a64c8f3fba2582f8787287",
+    "src/ui/overlays.tsx": "19e0ea682221bfb2e3d3e5724d42a5f7e5dcc2b56550865d6bb2cf4ab7ee12c1",
+    "src/ui/palette.tsx": "3375e724d2aac5140ee931fb81a6d1a8740272966d918613d139bbf3db9af429",
+    "src/ui/queue.tsx": "fba872e921c3ab0266a4b6c1104d1a987ab1eebb3426ea2e38ad60d306fb87b3",
+    "src/ui/thread.tsx": "e7682de3c01ab8ebd78a0e8a32aab1d182bc6d42a5cd9e5b67d5790c2a9ce0b1",
+    "src/ui/toasts.tsx": "42afdba9d8e139c55ccec13a5c60b700f07505a241b7abf1c434aafa92eef192",
+    "src/validation.ts": "2e25850e0e4af212d8fc03e0b200728774c78ea78db8ed06d954282ce03de4e8",
     "src/viewer.ts": "39ab585d47caa4133aa44077e305b55fea30fb98ea15a2ebfc17d02b7066cffc",
     "src/vite-env.d.ts": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
-    "src/workflow.ts": "f120ca8ed4b3c72cdc5b6b9d0af5d09312c596a1e73030bbc6a96d8a1111c1fa",
-    "scripts/benchmark.mjs": "7fc13b58d82a367bb5c63673789b65028148245850085cf5f044bc4d2da6dff9",
-    "scripts/bundle-fixtures.ts": "7d8b7d1cbc903aebf543684099841426d31283499c4a6dff7c6b58bc590874b0",
+    "src/workflow.ts": "17ef899df985abf003849b9f3bc6795fd199a275b07b30e3343474dd4d320c5f",
+    "src/xai-provider.ts": "6363bfa4f4cdc4fea56019310acf7da855b86b1d647af8386bdd499529680985",
+    "scripts/benchmark.mjs": "a3b917207911c3292a50716fdd1da0247dcd627b10bb27176c9e91731d3ea4b6",
+    "scripts/bundle-fixtures.ts": "09911763590c571f057ad41d7f14a5a99175dd59761c5e713366cec05aa4bc20",
+    "scripts/check-secrets.ts": "1d65dcbcfef72bda2cac7ea916f57ec22e0aa28736f1011223ff3fa3a18d817c",
+    "scripts/import-local-allowance.ts": "8344d8bf54bd5754f5f20d925fcefd210db1250896fb5041fac193cb883ec926",
+    "scripts/probe-openrouter.ts": "6a178dee4821968ec8dde78c3998786beead8b5c0ae95144ef632399a0ed1bda",
+    "scripts/probe-reply.ts": "8b2616d9cc5d71daaa70426be97872400dd204e4fe99fe4f4ed8f59c33bde7c6",
     "scripts/smoke-built.mjs": "bc638656769c8efd4bc5aa27d210b3b47d8d94ffe554e66f5154e6fe5ad10e37",
-    "scripts/validate-fixtures.ts": "81d02b44319467acc1157031091305ca4d31d6965862c9229ffa27dcaa360966",
+    "scripts/validate-fixtures.ts": "31894e7631fbd564cbe337a23d4ea2ce38cc02d5da30881427ad8ab1754e0d23",
+    "scripts/verify-live.ts": "126cadd3898524b33117682a43779852877c3b1ab00152d2fa3247a1be59a598",
+    "scripts/verify-provider-cases.ts": "b59b46fbc6b4d3dd6e6eec4c3ffa9fee8df4caa6b1ae3d23aba8d00d695d3ad4",
+    "scripts/verify-reply-quality.ts": "81e4865adc4bb30ccfaf13746bf8c2a71f39b813271e1fdd2bd1af8494242aaa",
+    "scripts/verify-screenshot-reply.ts": "9e7e9a44b79cc7c9d446948664206f00f1e2bcd6cffe3c8a80659c92677ce883",
+    "scripts/verify-shared-store.ts": "1aae1e7329dbc7a23c32b0ba21400442cb24ebd2aaeab259e6e2d04b4504bc07",
+    "tests/detection.test.ts": "34a0946ff0807784b3270c7a6292cdf5d604994eed3df17b9c6b63748f66b0d5",
     "tests/domain.test.ts": "59eef4e4b5b69c805308f7770af22fa2440bec2660bd8dbd784c6f7fd9d009b4",
     "tests/offline.test.ts": "f47a4b9bb9a2a72d21ddb5feecac53e5dec695a33d2f10a1d7360cd93cc1348e",
-    "tests/regressions.test.ts": "dcdbfd8d33312fa23830b979d87e160f197089a1bf36efe99047f88f3d03303e",
+    "tests/openrouter.test.ts": "ed905b9dcd86947af313d159b962058807cfb8835a6dcbf923ae53011d42949e",
+    "tests/queue-model.test.ts": "74a2d15be0b83f3563ed0c0081247671345b3ca561b02bfb559e6948f2d999a1",
+    "tests/regressions.test.ts": "1a9aedd48e1cb771ba3849d542a86bcaa2403717f52efbd9983d79a941bd3b9f",
+    "tests/reply-constraints.test.ts": "2e9a8bc0d1af909ea7d457eb988194435d70b7199957dc21b2f41a5d93e66ab2",
     "tests/storage.test.ts": "48898b5dc9215335e53367c1ebdd20a2d54ae5be4802660350a1379ac12b96e3",
-    "tests/ui.test.tsx": "3f117be294dcaf48dbd557fe04b0e087a05d0f823697f6b77d411147aa541e45"
+    "tests/triage-api.test.ts": "335542a0fe688ad8e6547be75e5bd73bcd47b2095196b741158a5f5bb83bcd14",
+    "tests/triage.test.ts": "11dcc12b97e167f35c69698f088212fb412353b0017ee9c75a379ed15262d1c3",
+    "tests/turso-store.test.ts": "af557565274de54027da53a570a875ea37bef9cb59b74b78040368737105d24b",
+    "tests/ui.test.tsx": "93ec75849e7b558d5b1cedc18f57c7fedfc40c8b8357605a41260ed56af7cd4c",
+    "tests/vercel-handler.test.ts": "02a132f5453ae9b208fcdbafe81feb9c53c70b6de59e77fee1047cce848c0702",
+    "tests/xai.test.ts": "a9347436bb1b96be318eac1dd4477531fae76a6756cce2607f4e828670afa234"
   }
 }

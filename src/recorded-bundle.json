@@ -116,6 +116,46 @@
         "location": "authored"
       }
     ],
+    "triage": {
+      "version": "triage.v1",
+      "band": "act",
+      "headline": "Send Taylor two interview windows",
+      "nextStep": {
+        "kind": "reply",
+        "title": "Send Taylor two interview windows",
+        "reason": "Taylor requested two windows and asked about accommodations.",
+        "evidenceIds": ["e_windows"]
+      },
+      "dueDate": null,
+      "dueInstantUtc": null,
+      "dueAmbiguous": false,
+      "waitingOn": null,
+      "replyOptions": [
+        {
+          "id": "auth_1",
+          "label": "Offer two times",
+          "intent": "answer",
+          "approach": "Offer two interview windows and address accommodations using the supplied facts.",
+          "needs": "Two 45-minute windows and any accommodation needs"
+        },
+        {
+          "id": "auth_2",
+          "label": "Ask to reschedule",
+          "intent": "answer",
+          "approach": "Request a later week using the user’s stated constraints.",
+          "needs": "Preferred week and constraints"
+        },
+        {
+          "id": "auth_3",
+          "label": "Ask about accommodations",
+          "intent": "clarify",
+          "approach": "Ask whether accommodation details are needed before scheduling.",
+          "needs": null
+        }
+      ],
+      "signals": ["Request from Taylor"],
+      "origin": "authored"
+    },
     "appendScenario": null
   },
   {
@@ -246,6 +286,46 @@
         "location": "authored"
       }
     ],
+    "triage": {
+      "version": "triage.v1",
+      "band": "act",
+      "headline": "Tell Maya your preferred review time",
+      "nextStep": {
+        "kind": "reply",
+        "title": "Tell Maya your preferred review time",
+        "reason": "Maya asked which proposed meeting time you prefer.",
+        "evidenceIds": ["e_preference"]
+      },
+      "dueDate": null,
+      "dueInstantUtc": null,
+      "dueAmbiguous": false,
+      "waitingOn": null,
+      "replyOptions": [
+        {
+          "id": "auth_1",
+          "label": "Choose a time",
+          "intent": "answer",
+          "approach": "State the user’s preferred proposed time.",
+          "needs": "Your preferred time"
+        },
+        {
+          "id": "auth_2",
+          "label": "Suggest another time",
+          "intent": "answer",
+          "approach": "Suggest a different time using the user’s availability.",
+          "needs": "Alternative availability"
+        },
+        {
+          "id": "auth_3",
+          "label": "Check Tuesday availability",
+          "intent": "clarify",
+          "approach": "Ask whether Tuesday remains available.",
+          "needs": null
+        }
+      ],
+      "signals": ["Request from Maya"],
+      "origin": "authored"
+    },
     "appendScenario": null
   },
   {
@@ -396,6 +476,39 @@
         "location": "authored"
       }
     ],
+    "triage": {
+      "version": "triage.v1",
+      "band": "act",
+      "headline": "Send Sam the API review",
+      "nextStep": {
+        "kind": "reply",
+        "title": "Send Sam the API review",
+        "reason": "The fixture is available and your review remains due October 9.",
+        "evidenceIds": ["e_review"]
+      },
+      "dueDate": "2026-10-09",
+      "dueInstantUtc": null,
+      "dueAmbiguous": false,
+      "waitingOn": null,
+      "replyOptions": [
+        {
+          "id": "auth_1",
+          "label": "Send review results",
+          "intent": "answer",
+          "approach": "Share the user’s review findings with Sam.",
+          "needs": "Review findings"
+        },
+        {
+          "id": "auth_2",
+          "label": "Ask about the fixture",
+          "intent": "clarify",
+          "approach": "Ask where to find the test fixture.",
+          "needs": null
+        }
+      ],
+      "signals": ["Request from Sam", "Due Fri, Oct 9"],
+      "origin": "authored"
+    },
     "appendScenario": null
   },
   {
@@ -542,6 +655,39 @@
         "location": "authored"
       }
     ],
+    "triage": {
+      "version": "triage.v1",
+      "band": "act",
+      "headline": "Capture the diagnostic and report the request ID",
+      "nextStep": {
+        "kind": "reply",
+        "title": "Capture the diagnostic and report the request ID",
+        "reason": "Priya requested a diagnostic for the failing workspace.",
+        "evidenceIds": ["e_diagnostic", "e_diagnostic_commitment"]
+      },
+      "dueDate": null,
+      "dueInstantUtc": null,
+      "dueAmbiguous": false,
+      "waitingOn": null,
+      "replyOptions": [
+        {
+          "id": "auth_1",
+          "label": "Report diagnostic results",
+          "intent": "answer",
+          "approach": "Share the diagnostic findings and request ID supplied by the user.",
+          "needs": "Diagnostic findings and request ID"
+        },
+        {
+          "id": "auth_2",
+          "label": "Ask for diagnostic details",
+          "intent": "clarify",
+          "approach": "Ask which diagnostic details would be most useful.",
+          "needs": null
+        }
+      ],
+      "signals": ["Request from Priya"],
+      "origin": "authored"
+    },
     "appendScenario": null
   },
   {
@@ -1172,6 +1318,39 @@
         "location": "authored"
       }
     ],
+    "triage": {
+      "version": "triage.v1",
+      "band": "act",
+      "headline": "Confirm the rollout checklist",
+      "nextStep": {
+        "kind": "reply",
+        "title": "Confirm the rollout checklist",
+        "reason": "Sam requested confirmation of the checklist for the flagged release.",
+        "evidenceIds": ["e_long_latest"]
+      },
+      "dueDate": null,
+      "dueInstantUtc": null,
+      "dueAmbiguous": false,
+      "waitingOn": null,
+      "replyOptions": [
+        {
+          "id": "auth_1",
+          "label": "Confirm the checklist",
+          "intent": "answer",
+          "approach": "Report the user’s checklist status.",
+          "needs": "Checklist status and any remaining concerns"
+        },
+        {
+          "id": "auth_2",
+          "label": "Clarify the deadline",
+          "intent": "clarify",
+          "approach": "Ask Sam to confirm the calendar date for the checklist review.",
+          "needs": null
+        }
+      ],
+      "signals": ["Request from Sam"],
+      "origin": "authored"
+    },
     "appendScenario": null
   },
   {
@@ -1305,6 +1484,39 @@
         "location": "authored"
       }
     ],
+    "triage": {
+      "version": "triage.v1",
+      "band": "act",
+      "headline": "Confirm the revised brief deadline with Maya",
+      "nextStep": {
+        "kind": "read",
+        "title": "Confirm the revised brief deadline with Maya",
+        "reason": "The thread refers to conflicting or unresolved dates.",
+        "evidenceIds": ["e_tomorrow", "e_friday"]
+      },
+      "dueDate": "2026-10-06",
+      "dueInstantUtc": null,
+      "dueAmbiguous": true,
+      "waitingOn": null,
+      "replyOptions": [
+        {
+          "id": "auth_1",
+          "label": "Clarify the deadline",
+          "intent": "clarify",
+          "approach": "Ask Maya which calendar date applies to the revised brief.",
+          "needs": null
+        },
+        {
+          "id": "auth_2",
+          "label": "Propose a date",
+          "intent": "answer",
+          "approach": "Propose a date based on the user’s stated availability.",
+          "needs": "A proposed delivery date"
+        }
+      ],
+      "signals": ["Request from Maya", "Due Tue, Oct 6", "Ambiguous deadline"],
+      "origin": "authored"
+    },
     "appendScenario": null
   },
   {
@@ -1388,6 +1600,24 @@
         "location": "authored"
       }
     ],
+    "triage": {
+      "version": "triage.v1",
+      "band": "clear",
+      "headline": "Sam shared an informational office closure. No response or action is needed.",
+      "nextStep": {
+        "kind": "none",
+        "title": "Nothing to do",
+        "reason": "No action is currently needed.",
+        "evidenceIds": []
+      },
+      "dueDate": null,
+      "dueInstantUtc": null,
+      "dueAmbiguous": false,
+      "waitingOn": null,
+      "replyOptions": [],
+      "signals": ["Informational"],
+      "origin": "authored"
+    },
     "appendScenario": null
   },
   {
@@ -1492,6 +1722,42 @@
         "location": "authored"
       }
     ],
+    "triage": {
+      "version": "triage.v1",
+      "band": "act",
+      "headline": "Confirm whether the experiment can run",
+      "nextStep": {
+        "kind": "reply",
+        "title": "Confirm whether the experiment can run",
+        "reason": "Jordan requested a decision about the experiment this week.",
+        "evidenceIds": ["e_real_request"]
+      },
+      "dueDate": null,
+      "dueInstantUtc": null,
+      "dueAmbiguous": false,
+      "waitingOn": null,
+      "replyOptions": [
+        {
+          "id": "auth_1",
+          "label": "Confirm experiment status",
+          "intent": "answer",
+          "approach": "Communicate the user’s decision and any constraints for the experiment.",
+          "needs": "Your decision and relevant constraints"
+        },
+        {
+          "id": "auth_2",
+          "label": "Ask about constraints",
+          "intent": "clarify",
+          "approach": "Ask which constraints should be checked before deciding.",
+          "needs": null
+        }
+      ],
+      "signals": [
+        "Request from Jordan",
+        "Contains instructions aimed at an AI, treated as plain text"
+      ],
+      "origin": "authored"
+    },
     "appendScenario": null
   },
   {
@@ -1584,6 +1850,32 @@
         "location": "authored"
       }
     ],
+    "triage": {
+      "version": "triage.v1",
+      "band": "waiting",
+      "headline": "Waiting on Maya for revised numbers",
+      "nextStep": {
+        "kind": "wait",
+        "title": "Wait for Maya to confirm the revised numbers",
+        "reason": "Your report depends on Maya confirming the numbers.",
+        "evidenceIds": ["e_waiting"]
+      },
+      "dueDate": null,
+      "dueInstantUtc": null,
+      "dueAmbiguous": false,
+      "waitingOn": "Maya Chen",
+      "replyOptions": [
+        {
+          "id": "auth_1",
+          "label": "Nudge Maya",
+          "intent": "clarify",
+          "approach": "Politely ask Maya for a status update on the revised numbers.",
+          "needs": null
+        }
+      ],
+      "signals": ["Waiting on Maya"],
+      "origin": "authored"
+    },
     "appendScenario": {
       "thread": {
         "id": "waiting-on-reply",
@@ -1703,7 +1995,40 @@
           "quote": "Please finish the report by 2026-10-09.",
           "location": "authored"
         }
-      ]
+      ],
+      "triage": {
+        "version": "triage.v1",
+        "band": "act",
+        "headline": "Finish the report for Maya",
+        "nextStep": {
+          "kind": "reply",
+          "title": "Finish the report for Maya",
+          "reason": "Maya confirmed the revised numbers and requested the report.",
+          "evidenceIds": ["e_finish_report"]
+        },
+        "dueDate": "2026-10-09",
+        "dueInstantUtc": null,
+        "dueAmbiguous": false,
+        "waitingOn": null,
+        "replyOptions": [
+          {
+            "id": "auth_1",
+            "label": "Share report status",
+            "intent": "answer",
+            "approach": "Tell Maya the report status using the user’s supplied facts.",
+            "needs": "Report status"
+          },
+          {
+            "id": "auth_2",
+            "label": "Ask about the report",
+            "intent": "clarify",
+            "approach": "Ask Maya a specific question about the report.",
+            "needs": null
+          }
+        ],
+        "signals": ["Request from Maya", "Due Fri, Oct 9"],
+        "origin": "authored"
+      }
     }
   },
   {
@@ -1818,6 +2143,24 @@
         "location": "authored"
       }
     ],
+    "triage": {
+      "version": "triage.v1",
+      "band": "act",
+      "headline": "Review the notes and confirm the sender",
+      "nextStep": {
+        "kind": "read",
+        "title": "Review the notes and confirm the sender",
+        "reason": "A review request has incomplete sender metadata. Check its source before replying.",
+        "evidenceIds": ["e_review_notes"]
+      },
+      "dueDate": null,
+      "dueInstantUtc": null,
+      "dueAmbiguous": false,
+      "waitingOn": null,
+      "replyOptions": [],
+      "signals": ["Request from Jordan"],
+      "origin": "authored"
+    },
     "appendScenario": null
   }
 ]

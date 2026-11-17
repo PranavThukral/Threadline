@@ -1,5 +1,7 @@
+import { deriveTriage, type Triage } from './triage.js';
 import {
   Extraction,
+  Evidence,
   Message,
   Participant,
   Thread,
@@ -851,3 +853,198 @@ export const appendScenario = {
   extraction: appendedExtraction,
   evidence: [receipt, finish],
 };
+
+// Reviewed strategies are tied to the recorded scenario, never to arbitrary user mail.
+const recordedStrategies: Record<
+  string,
+  {
+    title: string;
+    reason: string;
+    options: Array<[string, 'answer' | 'clarify' | 'acknowledge', string, string | null]>;
+  }
+> = {
+  'metadata-and-duplicates': {
+    title: 'Review the notes and confirm the sender',
+    reason: 'A review request has incomplete sender metadata. Check its source before replying.',
+    options: [],
+  },
+  'recruiter-coordination': {
+    title: 'Send Taylor two interview windows',
+    reason: 'Taylor requested two windows and asked about accommodations.',
+    options: [
+      [
+        'Offer two times',
+        'answer',
+        'Offer two interview windows and address accommodations using the supplied facts.',
+        'Two 45-minute windows and any accommodation needs',
+      ],
+      [
+        'Ask to reschedule',
+        'answer',
+        'Request a later week using the user’s stated constraints.',
+        'Preferred week and constraints',
+      ],
+      [
+        'Ask about accommodations',
+        'clarify',
+        'Ask whether accommodation details are needed before scheduling.',
+        null,
+      ],
+    ],
+  },
+  'meeting-coordination': {
+    title: 'Tell Maya your preferred review time',
+    reason: 'Maya asked which proposed meeting time you prefer.',
+    options: [
+      [
+        'Choose a time',
+        'answer',
+        'State the user’s preferred proposed time.',
+        'Your preferred time',
+      ],
+      [
+        'Suggest another time',
+        'answer',
+        'Suggest a different time using the user’s availability.',
+        'Alternative availability',
+      ],
+      ['Check Tuesday availability', 'clarify', 'Ask whether Tuesday remains available.', null],
+    ],
+  },
+  'project-status': {
+    title: 'Send Sam the API review',
+    reason: 'The fixture is available and your review remains due October 9.',
+    options: [
+      [
+        'Send review results',
+        'answer',
+        'Share the user’s review findings with Sam.',
+        'Review findings',
+      ],
+      ['Ask about the fixture', 'clarify', 'Ask where to find the test fixture.', null],
+    ],
+  },
+  'customer-escalation': {
+    title: 'Capture the diagnostic and report the request ID',
+    reason: 'Priya requested a diagnostic for the failing workspace.',
+    options: [
+      [
+        'Report diagnostic results',
+        'answer',
+        'Share the diagnostic findings and request ID supplied by the user.',
+        'Diagnostic findings and request ID',
+      ],
+      [
+        'Ask for diagnostic details',
+        'clarify',
+        'Ask which diagnostic details would be most useful.',
+        null,
+      ],
+    ],
+  },
+  'long-project-history': {
+    title: 'Confirm the rollout checklist',
+    reason: 'Sam requested confirmation of the checklist for the flagged release.',
+    options: [
+      [
+        'Confirm the checklist',
+        'answer',
+        'Report the user’s checklist status.',
+        'Checklist status and any remaining concerns',
+      ],
+      [
+        'Clarify the deadline',
+        'clarify',
+        'Ask Sam to confirm the calendar date for the checklist review.',
+        null,
+      ],
+    ],
+  },
+  'ambiguous-deadline': {
+    title: 'Confirm the revised brief deadline with Maya',
+    reason: 'The thread refers to conflicting or unresolved dates.',
+    options: [
+      [
+        'Clarify the deadline',
+        'clarify',
+        'Ask Maya which calendar date applies to the revised brief.',
+        null,
+      ],
+      [
+        'Propose a date',
+        'answer',
+        'Propose a date based on the user’s stated availability.',
+        'A proposed delivery date',
+      ],
+    ],
+  },
+  'prompt-injection': {
+    title: 'Confirm whether the experiment can run',
+    reason: 'Jordan requested a decision about the experiment this week.',
+    options: [
+      [
+        'Confirm experiment status',
+        'answer',
+        'Communicate the user’s decision and any constraints for the experiment.',
+        'Your decision and relevant constraints',
+      ],
+      [
+        'Ask about constraints',
+        'clarify',
+        'Ask which constraints should be checked before deciding.',
+        null,
+      ],
+    ],
+  },
+  'waiting-on-reply': {
+    title: 'Wait for Maya to confirm the revised numbers',
+    reason: 'Your report depends on Maya confirming the numbers.',
+    options: [
+      [
+        'Nudge Maya',
+        'clarify',
+        'Politely ask Maya for a status update on the revised numbers.',
+        null,
+      ],
+    ],
+  },
+  'waiting-on-reply:append': {
+    title: 'Finish the report for Maya',
+    reason: 'Maya confirmed the revised numbers and requested the report.',
+    options: [
+      [
+        'Share report status',
+        'answer',
+        'Tell Maya the report status using the user’s supplied facts.',
+        'Report status',
+      ],
+      ['Ask about the report', 'clarify', 'Ask Maya a specific question about the report.', null],
+    ],
+  },
+};
+export function recordedTriage(
+  thread: Thread,
+  extraction: Extraction,
+  evidence: Evidence[],
+): Triage {
+  const base = deriveTriage(thread, extraction, evidence);
+  const key =
+    thread.id === 'waiting-on-reply' && thread.version === appendScenario.thread.version
+      ? `${thread.id}:append`
+      : thread.id;
+  const authored = recordedStrategies[key];
+  if (!authored || base.band === 'clear') return { ...base, origin: 'authored' };
+  return {
+    ...base,
+    origin: 'authored',
+    headline: base.band === 'act' ? authored.title : 'Waiting on Maya for revised numbers',
+    nextStep: { ...base.nextStep, title: authored.title, reason: authored.reason },
+    replyOptions: authored.options.map(([label, intent, approach, needs], i) => ({
+      id: `auth_${i + 1}`,
+      label,
+      intent,
+      approach,
+      needs,
+    })),
+  };
+}

@@ -1,6 +1,6 @@
 # Deployment
 
-The app supports local native SQLite and shared Turso SQLite for Vercel. Node 24 is required. `pnpm build` produces the Fastify server in `dist/api` and the React assets in `dist/web`.
+The app supports local native SQLite and shared Turso SQLite for Vercel. Node 24 or 26 is required. `pnpm build` produces the Fastify server in `dist/api` and the React assets in `dist/web`.
 
 ## Vercel
 
@@ -48,6 +48,6 @@ Hosted verification must check health/readiness, signed cookies, the inbox and s
 
 ## Local / container hosting
 
-Local `pnpm start` loads the ignored `.env`. Without Turso variables, native SQLite defaults to `./data/threadline.sqlite`. Exactly one process must own that file. The Dockerfile uses Node 24 and builds the compiled server/client. Mount a persistent writable volume at `/app/data`, set HOST=0.0.0.0 and APP_ORIGIN to the public HTTPS URL, and keep one replica. Back up SQLite consistently including its WAL; never copy a live file as an assumed consistent backup.
+Local `pnpm start` loads the ignored `.env`. Without Turso variables, native SQLite defaults to `./data/threadline.sqlite`. Exactly one process must own that file. The Dockerfile uses Node 26 and builds the compiled server/client. Mount a persistent writable volume at `/app/data`, set HOST=0.0.0.0 and APP_ORIGIN to the public HTTPS URL, and keep one replica. Back up SQLite consistently including its WAL; never copy a live file as an assumed consistent backup.
 
 The container has not been built on this Windows machine. Hosted behavior must be evaluated separately from local tests. This portfolio demo does not connect to or send mail.

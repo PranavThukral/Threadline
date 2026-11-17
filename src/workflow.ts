@@ -69,7 +69,7 @@ export function businessFollowUpFrom(now: string): string {
     .map((type) => parts.find((part) => part.type === type)?.value)
     .join('-');
   const day = new Date(`${localDate}T00:00:00Z`);
-  for (let count = 0; count < 2;) {
+  for (let count = 0; count < 3;) {
     day.setUTCDate(day.getUTCDate() + 1);
     if (![0, 6].includes(day.getUTCDay())) count++;
   }

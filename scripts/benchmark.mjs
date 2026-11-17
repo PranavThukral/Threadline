@@ -42,9 +42,6 @@ try {
     for (const thread of threads) {
       const started = performance.now();
       await read(`/api/v1/threads/${thread.id}`);
-      await read(
-        `/api/v1/threads/${thread.id}/intelligence?version=${encodeURIComponent(thread.version)}&source=recorded`,
-      );
       samples.push({ pass, thread: thread.id, durationMs: performance.now() - started });
     }
   }
@@ -94,7 +91,9 @@ try {
   if (evaluations.some((row) => row.errors.length)) throw new Error('Corpus validation failed');
   const manifest = {};
   for (const folder of ['src', 'scripts', 'tests']) {
-    for (const name of (await readdir(folder)).sort()) {
+    for (const name of (await readdir(folder, { recursive: true }))
+      .map((path) => path.replaceAll('\\', '/'))
+      .sort()) {
       if (/\.(ts|tsx|css|json|mjs)$/.test(name))
         manifest[`${folder}/${name}`] = createHash('sha256')
           .update(await readFile(`${folder}/${name}`))
@@ -108,7 +107,7 @@ try {
     profile:
       'Windows localhost, one Node process, SQLite in memory, four independent anonymous sessions (one per pass), recorded corpus, no network shaping',
     methodology:
-      'Two sequential HTTP requests and JSON parsing per switch; no React paint, provider latency, or user time saved measured. Pass 0 is excluded from warm percentiles. Recorded reply pacing is artificial playback.',
+      'One combined thread and brief HTTP response with JSON parsing per switch; no React paint, provider latency, or user time saved measured. Pass 0 is excluded from warm percentiles. Recorded reply pacing is artificial playback.',
     threadSwitch: {
       samples: samples.length,
       warmSamples: warm.length,

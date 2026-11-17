@@ -6,7 +6,7 @@ import { analysisMessages, replyMessages, groundedRouterBrief } from './openrout
 // Explicit model and standard rates verified against the xAI catalog/pricing.
 // No aliases, automatic retries, model fallback, search or other billed tools.
 export const XAI_MODEL = 'grok-4.3';
-export const XAI_PROMPT_VERSION = 'threadline-xai.v2';
+export const XAI_PROMPT_VERSION = 'threadline-xai.v3';
 export const XAI_INPUT_RATE = 1.25;
 export const XAI_OUTPUT_RATE = 2.5;
 export const XAI_DAILY_BUDGET = 0.25;
@@ -23,8 +23,15 @@ function bounded(messages: Messages) {
   if (bytes > 96 * 1024) throw new Error('PROMPT_TOO_LARGE');
   return bytes;
 }
-export function xaiReservation(thread: Thread, intent?: string, facts: string[] = []) {
-  const messages = intent ? replyMessages(thread, intent, facts) : analysisMessages(thread);
+export function xaiReservation(
+  thread: Thread,
+  intent?: string,
+  facts: string[] = [],
+  strategy?: string,
+) {
+  const messages = intent
+    ? replyMessages(thread, intent, facts, strategy)
+    : analysisMessages(thread);
   // A deliberately conservative byte-based input bound plus protocol overhead.
   const input = bounded(messages) + 1024;
   return Math.ceil(input * XAI_INPUT_RATE + (intent ? 2000 : 4000) * XAI_OUTPUT_RATE) / 1e6;
@@ -101,6 +108,7 @@ export function xaiReply(
   facts: string[],
   signal: AbortSignal,
   delta: (text: string) => Promise<void>,
+  strategy?: string,
 ) {
-  return xaiText(model, replyMessages(thread, intent, facts), 2000, signal, delta);
+  return xaiText(model, replyMessages(thread, intent, facts, strategy), 2000, signal, delta);
 }

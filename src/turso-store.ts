@@ -374,6 +374,13 @@ export class TursoStore {
       tx.close();
     }
   }
+  async updateMail(thread: Thread, session: string, previousVersion: string) {
+    const result = await this.db.execute({
+      sql: "UPDATE private_mails SET value=? WHERE id=? AND session=? AND expires>? AND json_extract(value, '$.version')=?",
+      args: [JSON.stringify(thread), thread.id, session, Date.now(), previousVersion],
+    });
+    return result.rowsAffected === 1;
+  }
   async resetMails(session: string) {
     await this.db.batch(
       [

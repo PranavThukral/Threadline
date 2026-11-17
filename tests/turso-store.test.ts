@@ -99,6 +99,23 @@ describe('Shared runtime storage', () => {
       expect(
         (await b.inject({ url: '/api/v1/threads', headers: { cookie } })).json().threads[0].id,
       ).toBe(mail.id);
+      const append = {
+        method: 'POST' as const,
+        url: `/api/v1/threads/${mail.id}/messages`,
+        headers: { cookie },
+        payload: {
+          threadVersion: mail.version,
+          direction: 'outgoing',
+          body: 'Could you confirm the format?',
+        },
+      };
+      const results = await Promise.all([a.inject(append), b.inject(append)]);
+      expect(results.map((result) => result.statusCode).sort()).toEqual([200, 409]);
+      const updated = (
+        await b.inject({ url: `/api/v1/threads/${mail.id}`, headers: { cookie } })
+      ).json();
+      expect(updated.thread.messages).toHaveLength(2);
+      expect(updated.triage.band).toBe('waiting');
       await b.inject({ method: 'POST', url: '/api/v1/reset', headers: { cookie }, payload: {} });
       expect(
         (await a.inject({ url: `/api/v1/threads/${mail.id}`, headers: { cookie } })).statusCode,

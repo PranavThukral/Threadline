@@ -115,6 +115,7 @@ export async function liveReply(
   facts: string[],
   signal: AbortSignal,
   delta: (text: string) => Promise<void>,
+  strategy?: string,
 ) {
   const stream = await client.responses.create(
     bounded<OpenAI.Responses.ResponseCreateParamsStreaming>({
@@ -132,6 +133,7 @@ export async function liveReply(
           role: 'user',
           content: JSON.stringify({
             intent,
+            strategy,
             facts: intent === 'answer' ? facts : [],
             source: sourceEnvelope(thread),
           }),

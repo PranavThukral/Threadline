@@ -13,3 +13,5 @@ coverage/
 *.sqlite-wal
 *.sqlite-shm
 *.log
+.local/
+.codex/

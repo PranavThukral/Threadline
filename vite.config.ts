@@ -1,7 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// Node 25+ exposes a global localStorage that shadows jsdom's in tests.
+// Vitest reads this key; spreading keeps Vite 8's config type satisfied.
+const vitest = {
+  test: { poolOptions: { forks: { execArgv: ['--no-experimental-webstorage'] } } },
+};
+
 export default defineConfig({
+  ...vitest,
   plugins: [react()],
   server: {
     port: 5173,

@@ -186,10 +186,10 @@ describe('Calendar, evidence and reply safety', () => {
     expect(formatDate('2026-10-09', 'Pacific/Kiritimati')).toBe('Oct 9');
     expect(formatDate('2026-10-09', 'Pacific/Honolulu')).toBe('Oct 9');
   });
-  it('uses two business days at 9 AM New York, including DST', () => {
-    expect(businessFollowUp(0)).toBe('2026-10-07T13:00:00.000Z');
-    expect(businessFollowUp(4)).toBe('2026-10-13T13:00:00.000Z');
-    expect(businessFollowUp(25)).toBe('2026-11-03T14:00:00.000Z');
+  it('uses three business days at 9 AM New York, including DST', () => {
+    expect(businessFollowUp(0)).toBe('2026-10-08T13:00:00.000Z');
+    expect(businessFollowUp(4)).toBe('2026-10-14T13:00:00.000Z');
+    expect(businessFollowUp(25)).toBe('2026-11-04T14:00:00.000Z');
   });
   it('addresses outbound follow-ups and excludes the viewer', () => {
     expect(recipientFor(threads.find((t) => t.id === 'waiting-on-reply')!)).toEqual(['p_maya']);

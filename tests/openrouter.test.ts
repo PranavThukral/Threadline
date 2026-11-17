@@ -492,7 +492,7 @@ describe('User mail privacy and free-call accounting', () => {
     }
   });
   it('uses the actual New York date for user mail reminders, across weekends and DST', () => {
-    expect(businessFollowUpFrom('2026-10-12T15:00:00Z')).toBe('2026-10-14T13:00:00.000Z');
-    expect(businessFollowUpFrom('2026-10-31T02:00:00Z')).toBe('2026-11-03T14:00:00.000Z');
+    expect(businessFollowUpFrom('2026-10-12T15:00:00Z')).toBe('2026-10-15T13:00:00.000Z');
+    expect(businessFollowUpFrom('2026-10-31T02:00:00Z')).toBe('2026-11-04T14:00:00.000Z');
   });
 });

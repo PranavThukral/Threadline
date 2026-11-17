@@ -5,5 +5,8 @@ export function mailIsUnread(
   mail: { id: string; version: string },
   readVersions: Record<string, boolean>,
 ) {
-  return initiallyUnread.has(mail.id) && readVersions[`${mail.id}.${mail.version}`] !== true;
+  return (
+    (initiallyUnread.has(mail.id) || mail.id.startsWith('mail-')) &&
+    readVersions[`${mail.id}.${mail.version}`] !== true
+  );
 }

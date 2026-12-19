@@ -2,7 +2,7 @@
 
 ## Find what needs a decision
 
-Open the recruiter conversation. The queue headline names the next action. Select a citation in the summary and inspect the highlighted sentence in the original email. Check off an ask, then use **Undo** to restore it.
+Open the recruiter conversation. Use **Expand all messages** to read the full exchange, then **Collapse older messages** to keep only the latest reply open. Select a citation in the summary and inspect the highlighted sentence in the original email. Check off an ask, then use **Undo** to restore it.
 
 ## Follow a waiting thread
 

@@ -1,17 +1,17 @@
 /* Threadline: a marked-up thread. Sans is Threadline speaking; serif is the mail itself.
          Blue pen draws the line and the notes; yellow marker shows what was asked. */
 :root {
-  --paper: #f3f4f7;
+  --paper: #f6f6fa;
   --sheet: #ffffff;
   --ink: #131a2b;
   --ink-2: #48526a;
   --ink-3: #606b80;
   --rule: #e2e5ec;
   --rule-strong: #cfd4de;
-  --pen: #2747d8;
-  --pen-strong: #1b35b0;
-  --pen-wash: #edf0fd;
-  --marker: #ffe45c;
+  --pen: #6045ce;
+  --pen-strong: #5036b8;
+  --pen-wash: #f0edff;
+  --marker: #ffcf50;
   --marker-wash: #fff6c7;
   --marker-ink: #7a5a00;
   --done: #1c7a52;
@@ -37,9 +37,9 @@
     --ink-3: #7c869d;
     --rule: #262e45;
     --rule-strong: #364060;
-    --pen: #8ea2ff;
-    --pen-strong: #b3c1ff;
-    --pen-wash: #1d2647;
+    --pen: #b9a9ff;
+    --pen-strong: #d0c5ff;
+    --pen-wash: #302a50;
     --marker: #f2cf3a;
     --marker-wash: rgba(242, 207, 58, 0.2);
     --marker-ink: #f2cf3a;
@@ -87,13 +87,29 @@ button {
 
 /* ---------- Queue ---------- */
 .queue {
+  color-scheme: dark;
+  --paper: #202036;
+  --sheet: #30304a;
+  --ink: #faf9ff;
+  --ink-2: #dddcee;
+  --ink-3: #b6b6d0;
+  --rule: #3a3a55;
+  --rule-strong: #51516c;
+  --pen: #c0b3ff;
+  --done: #8fdfc8;
+  --amber: #ffda99;
+  --amber-wash: #563f32;
+  --alert: #ffc5c5;
+  --alert-wash: #632d40;
+  color: var(--ink);
+  background: var(--paper);
   display: flex;
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--rule);
 }
 .queue-top {
-  padding: 18px 20px 14px;
+  padding: 22px 21px 12px;
 }
 .brand-row {
   display: flex;
@@ -105,11 +121,14 @@ button {
   align-items: center;
   gap: 9px;
   font-weight: 700;
-  font-size: 16px;
-  letter-spacing: -0.01em;
+  font-size: 21px;
+  letter-spacing: -0.045em;
 }
 .brand svg {
-  color: var(--pen);
+  color: var(--paper);
+  background: var(--pen);
+  padding: 5px;
+  border-radius: 10px;
 }
 .icon-btn {
   width: 32px;
@@ -124,22 +143,23 @@ button {
   color: var(--ink);
 }
 .digest {
-  margin: 22px 0 16px;
-  font-size: 23px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+  margin: 26px 0 18px;
+  font: 480 30px/1.1 var(--serif);
+  letter-spacing: -0.025em;
 }
 .digest span {
+  display: block;
+  font: 450 14px/1.4 var(--sans);
+  letter-spacing: 0;
   color: var(--ink-3);
+  margin-top: 6px;
 }
 .search {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
-  padding: 0 10px;
+  height: 40px;
+  padding: 0 12px;
   border-radius: var(--r-m);
   background: var(--sheet);
   border: 1px solid var(--rule);
@@ -164,20 +184,29 @@ kbd {
 .queue-scroll {
   flex: 1;
   overflow: auto;
-  padding: 0 10px 12px;
+  padding: 0 11px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
 }
 .group-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  padding: 14px 10px 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink-2);
+  padding: 15px 10px 9px;
+  font: 650 11px/1.3 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+}
+.group-head button {
+  letter-spacing: inherit;
+  text-transform: inherit;
 }
 .group-head b {
-  font-weight: 600;
-  color: var(--ink-3);
+  border-radius: 6px;
+  background: var(--sheet);
+  color: var(--pen);
+  padding: 2px 6px;
 }
 /* The queue is itself a line: one node per thread. */
 .rows {
@@ -199,9 +228,9 @@ kbd {
   position: relative;
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto;
-  column-gap: 10px;
+  column-gap: 6px;
   align-items: start;
-  padding: 9px 10px 10px 10px;
+  padding: 12px 10px;
   border-radius: var(--r-m);
   width: 100%;
   text-align: left;
@@ -210,10 +239,8 @@ kbd {
   background: color-mix(in srgb, var(--sheet) 70%, transparent);
 }
 .row.is-selected {
-  background: var(--sheet);
-  box-shadow:
-    0 0 0 1px var(--rule),
-    0 1px 2px rgba(19, 26, 43, 0.05);
+  background: #40375f;
+  box-shadow: inset 0 0 0 1px #70609d;
 }
 .node {
   position: relative;
@@ -229,14 +256,14 @@ kbd {
   background: var(--sheet);
   border-color: var(--pen);
 }
-.row.is-unread .node {
+.row.unread .node {
   background: var(--pen);
   border-color: var(--pen);
 }
-.row.is-waiting .node {
+.row.waiting .node {
   border-style: dashed;
 }
-.row.is-clear .node {
+.row.clear .node {
   width: 7px;
   height: 7px;
   margin: 7px 0 0 7px;
@@ -253,16 +280,16 @@ kbd {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-.row.is-unread .row-title {
+.row.unread .row-title {
   font-weight: 650;
 }
-.row.is-clear .row-title,
-.row.is-waiting .row-title {
+.row.clear .row-title,
+.row.waiting .row-title {
   color: var(--ink-2);
   font-weight: 450;
 }
 .row-meta {
-  margin-top: 2px;
+  margin-top: 5px;
   font-size: 12.5px;
   color: var(--ink-3);
   white-space: nowrap;
@@ -330,15 +357,34 @@ kbd {
   padding: 0 32px;
 }
 .thread-head {
-  padding-top: 26px;
-  padding-bottom: 20px;
+  padding-top: 16px;
+  padding-bottom: 18px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px 24px;
 }
+.thread-toolbar {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.message-count {
+  font-size: 12px;
+  color: var(--ink-3);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 h1 {
+  grid-column: 1/-1;
   margin: 0;
-  font-size: 25px;
+  font-size: clamp(26px, 2.35vw, 34px);
+  overflow-wrap: anywhere;
   line-height: 1.2;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -364,7 +410,7 @@ h1 {
 .gist {
   grid-column: 1 / -1;
   margin: 4px 0 0;
-  max-width: 68ch;
+  max-width: 80ch;
   font-size: 15.5px;
   line-height: 1.5;
   color: var(--ink-2);
@@ -387,11 +433,14 @@ h1 {
   background: var(--pen-wash);
   vertical-align: 2px;
 }
+.tally:empty {
+  display: none;
+}
 .tally {
   grid-column: 1 / -1;
   display: flex;
   gap: 6px;
-  margin-top: 12px;
+  margin-top: 7px;
   flex-wrap: wrap;
 }
 .chip {
@@ -405,6 +454,14 @@ h1 {
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-2);
+}
+.chip:has(.ask),
+.note.ask:not(.is-done) {
+  background: color-mix(in srgb, var(--marker) 12%, var(--sheet));
+  border-color: color-mix(in srgb, var(--marker) 50%, var(--sheet));
+}
+.chip:hover {
+  border-color: var(--pen);
 }
 .chip i {
   width: 8px;
@@ -498,8 +555,8 @@ h1 {
   margin-top: 4px;
   max-width: 62ch;
   font-family: var(--serif);
-  font-size: 17.5px;
-  line-height: 1.62;
+  font-size: 18px;
+  line-height: 1.6;
   color: var(--ink);
 }
 .body p {
@@ -554,7 +611,8 @@ mark.them {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 2px 9px;
-  padding: 8px 10px 9px 12px;
+  border: 1px solid var(--rule);
+  padding: 12px 14px;
   border-radius: var(--r-m);
   background: var(--paper);
   font-size: 13.5px;
@@ -695,6 +753,7 @@ mark.them {
   background: var(--pen);
   border-color: var(--pen);
   color: #fff;
+  box-shadow: 0 2px 5px #5442ae24;
 }
 @media (prefers-color-scheme: dark) {
   .btn.primary {
@@ -816,7 +875,7 @@ p {
 .queue-footer {
   border-top: 1px solid var(--rule);
   color: var(--ink-3);
-  padding: 10px 20px;
+  padding: 10px 20px 14px;
   font-size: 12px;
 }
 .queue-footer button {
@@ -887,7 +946,8 @@ summary {
   text-align: left;
 }
 .msg-head .name {
-  flex-shrink: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .msg-head .excerpt {
   min-width: 0;
@@ -984,8 +1044,8 @@ mark.decision {
   overflow: visible;
 }
 .dock-inner {
-  padding-top: 14px;
-  padding-bottom: 12px;
+  padding-top: 18px;
+  padding-bottom: 14px;
 }
 .dock-content {
   min-width: 0;
@@ -1014,6 +1074,9 @@ mark.decision {
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
+}
+.dock-secondary {
+  margin-left: auto;
 }
 .text-btn {
   min-height: 34px;
@@ -1348,9 +1411,7 @@ mark.decision {
   .thread-head {
     grid-template-columns: minmax(0, 1fr);
   }
-  .head-tools {
-    grid-row: 2;
-  }
+
   .msg-head {
     flex-wrap: wrap;
   }
@@ -1389,10 +1450,11 @@ mark.decision {
   .show-thread .main {
     display: flex;
   }
+  .message-count {
+    display: none;
+  }
   .mobile-back {
     display: inline-flex;
-    justify-self: start;
-    margin-bottom: 8px;
   }
   .thread-head {
     padding-top: 16px;
@@ -1429,10 +1491,16 @@ mark.decision {
     gap: 8px;
   }
   .reply-options {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
     width: 100%;
     padding: 3px;
+  }
+  .reminder-menu {
+    left: 0;
+    right: auto;
+    width: min(290px, calc(100vw - 70px));
+    max-height: 50dvh;
+    overflow-y: auto;
   }
   .dock-secondary {
     width: 100%;
@@ -1448,8 +1516,12 @@ mark.decision {
   .icon-btn {
     min-width: 40px;
   }
+  .thread-toolbar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
   .head-tools {
-    grid-row: auto;
+    justify-content: flex-end;
     flex-wrap: wrap;
   }
   .msg-head time {
@@ -1513,6 +1585,60 @@ mark.decision {
     display: none;
   }
 }
+@media (max-width: 450px) {
+  .thread-toolbar {
+    position: relative;
+    align-items: flex-start;
+  }
+  .head-tools {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(40px, auto));
+    gap: 3px;
+  }
+  .head-tools .read-state {
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: max-content;
+    justify-self: end;
+    margin: 0;
+  }
+  .thread-toolbar .mobile-back {
+    padding-inline: 8px;
+    margin: 0;
+  }
+  .dock-inner {
+    padding-block: 10px;
+  }
+  .dock-actions {
+    gap: 4px;
+  }
+  .reply-options {
+    gap: 5px;
+  }
+  .dock .btn,
+  .dock .text-btn {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+}
+@media (min-width: 380px) and (max-width: 450px) {
+  .head-tools {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+  }
+  .head-tools .read-state {
+    font-size: 11px;
+    padding: 0 7px;
+    gap: 4px;
+  }
+}
+@media (max-width: 880px) {
+  .dock:not(.is-composing):not(:has(.reminder-menu)) {
+    overflow-y: auto;
+    max-height: 55dvh;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1547,7 +1673,7 @@ mark.decision {
   border: 1px solid var(--rule-strong);
   border-radius: var(--r-s);
   background: var(--sheet);
-  color: var(--ink-2);
+  color: var(--ink);
   font-weight: 600;
 }
 .add-mail-trigger:hover {

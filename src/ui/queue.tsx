@@ -1,4 +1,4 @@
-import { Check, Plus, Search, GitCommitVertical } from 'lucide-react';
+import { Check, Plus, Search, Layers3 } from 'lucide-react';
 import { useState } from 'react';
 import { digest, relativeTime, type QueueRow } from '../queue-model.js';
 import type { Workspace } from '../state/workspace.js';
@@ -32,8 +32,8 @@ export function Queue({
       <div className="queue-top">
         <div className="brand-row">
           <div className="brand">
-            <GitCommitVertical size={23} strokeWidth={2} />
-            threadline
+            <Layers3 size={33} strokeWidth={2} />
+            Threadline
           </div>
           <button
             className="add-mail-trigger"
@@ -46,8 +46,7 @@ export function Queue({
           </button>
         </div>
         <h2 className="digest">
-          {summary.title}
-          <br /> <span>{summary.detail}</span>
+          {summary.title} <span>{summary.detail}</span>
         </h2>
         <button className="search" onClick={palette}>
           <Search size={15} />
@@ -108,7 +107,7 @@ export function Queue({
                           <span className="row-copy">
                             <span className="row-title">{title}</span>
                             <span className="row-meta">
-                              <b>{r.latestSender}</b> <span>{r.subject}</span>
+                              <b>{r.latestSender}</b> · <span>{r.subject}</span>
                             </span>
                           </span>
                           <span
@@ -133,7 +132,7 @@ export function Queue({
           </button>
         </div>
         <div className="scenario">
-          Example mail, set on{' '}
+          Example inbox ·{' '}
           {new Intl.DateTimeFormat('en-US', {
             weekday: 'short',
             month: 'short',

@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { ArrowLeft, MoreHorizontal, RefreshCcw, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  MoreHorizontal,
+  RefreshCcw,
+  Sparkles,
+} from 'lucide-react';
 import type { Brief, Note } from '../queue-model.js';
 import { notesFor, relativeTime } from '../queue-model.js';
 import { deadlineOverdue } from '../workflow.js';
@@ -42,6 +49,11 @@ export function ThreadView({
       : n;
   });
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const messages = b.thread.messages;
+  const isExpanded = (id: string) =>
+    expanded[id] ??
+    (id === messages.at(-1)?.id || notes.some((n) => n.messageId === id && n.checkable && !n.done));
+  const allOpen = messages.every((m) => isExpanded(m.id));
   const [hot, setHot] = useState<string | null>(null);
   const [reveal, setReveal] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
@@ -116,77 +128,98 @@ export function ThreadView({
     <div className="thread-scroll">
       <div className="col">
         <header className="thread-head">
-          <button className="mobile-back btn" onClick={back}>
-            <ArrowLeft size={16} />
-            Queue
-          </button>
-          <h1>{b.thread.subject}</h1>
-          <div className="head-tools">
-            <span className={`read-state ${state === 'running' ? 'reading' : ''}`} role="status">
-              <Sparkles size={13} />
-              {pill}
-            </span>
-            <button
-              className="icon-btn"
-              aria-label="Read again with AI"
-              title={canRead ? 'Read again with AI' : 'Live AI is unavailable'}
-              disabled={!canRead || state === 'running'}
-              onClick={read}
-            >
-              <RefreshCcw size={17} />
+          <div className="thread-toolbar">
+            <button className="mobile-back btn" onClick={back}>
+              <ArrowLeft size={16} />
+              Queue
             </button>
-            <div className="menu-anchor">
+            <span className="message-count">
+              {messages.length} {messages.length === 1 ? 'message' : 'messages'}
+            </span>
+            <div className="head-tools">
+              <span className={`read-state ${state === 'running' ? 'reading' : ''}`} role="status">
+                <Sparkles size={13} />
+                {pill}
+              </span>
+              {messages.length > 1 && (
+                <button
+                  className="icon-btn"
+                  title={allOpen ? 'Collapse older messages' : 'Expand all messages'}
+                  aria-label={allOpen ? 'Collapse older messages' : 'Expand all messages'}
+                  onClick={() =>
+                    setExpanded(
+                      Object.fromEntries(
+                        messages.map((m, i) => [m.id, !allOpen || i === messages.length - 1]),
+                      ),
+                    )
+                  }
+                >
+                  {allOpen ? <ChevronsDownUp size={17} /> : <ChevronsUpDown size={17} />}
+                </button>
+              )}
               <button
                 className="icon-btn"
-                aria-label="Thread options"
-                aria-expanded={menu}
-                onClick={() => setMenu(!menu)}
+                aria-label="Read again with AI"
+                title={canRead ? 'Read again with AI' : 'Live AI is unavailable'}
+                disabled={!canRead || state === 'running'}
+                onClick={read}
               >
-                <MoreHorizontal size={19} />
+                <RefreshCcw size={17} />
               </button>
-              {menu && (
-                <div className="popover">
-                  <button
-                    onClick={() => {
-                      copyLink();
-                      setMenu(false);
-                    }}
-                  >
-                    Copy link
-                  </button>
-                  {b.thread.id.startsWith('mail-') && (
+              <div className="menu-anchor">
+                <button
+                  className="icon-btn"
+                  aria-label="Thread options"
+                  aria-expanded={menu}
+                  onClick={() => setMenu(!menu)}
+                >
+                  <MoreHorizontal size={19} />
+                </button>
+                {menu && (
+                  <div className="popover">
                     <button
                       onClick={() => {
-                        addMessage();
+                        copyLink();
                         setMenu(false);
                       }}
                     >
-                      Add a message to this thread
+                      Copy link
                     </button>
-                  )}
-                  {b.thread.id === 'waiting-on-reply' && b.thread.messages.length === 1 && (
+                    {b.thread.id.startsWith('mail-') && (
+                      <button
+                        onClick={() => {
+                          addMessage();
+                          setMenu(false);
+                        }}
+                      >
+                        Add a message to this thread
+                      </button>
+                    )}
+                    {b.thread.id === 'waiting-on-reply' && b.thread.messages.length === 1 && (
+                      <button
+                        onClick={() => {
+                          appendExample();
+                          setMenu(false);
+                        }}
+                      >
+                        Add Maya's reply
+                      </button>
+                    )}
                     <button
+                      disabled={!canRead || state === 'running'}
                       onClick={() => {
-                        appendExample();
+                        read();
                         setMenu(false);
                       }}
                     >
-                      Add Maya's reply
+                      Read again with AI
                     </button>
-                  )}
-                  <button
-                    disabled={!canRead || state === 'running'}
-                    onClick={() => {
-                      read();
-                      setMenu(false);
-                    }}
-                  >
-                    Read again with AI
-                  </button>
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
+          <h1>{b.thread.subject}</h1>
           <p className="gist">
             {b.extraction.summary[0]?.text}
             {cite(b.extraction.summary[0]?.evidenceIds ?? [])}
@@ -212,11 +245,11 @@ export function ThreadView({
               ] as const
             ).map(([kind, label]) => {
               const items = notes.filter((n) => n.kind === kind && !n.done && !checked(n.id));
+              if (!items.length) return null;
               return (
                 <button
                   className="chip"
                   key={kind}
-                  disabled={!items.length}
                   onClick={() => navigate(items[0].evidenceIds[0], 'note')}
                 >
                   <i className={kind} />
@@ -241,8 +274,7 @@ export function ThreadView({
           )}
         </header>
         <div className="line">
-          {b.thread.messages.map((m, i) => {
-            const items = notes.filter((n) => n.messageId === m.id);
+          {messages.map((m) => {
             return (
               <Message
                 key={m.id}
@@ -250,20 +282,8 @@ export function ThreadView({
                 thread={b.thread}
                 evidence={b.evidence}
                 notes={notes}
-                expanded={
-                  expanded[m.id] ??
-                  (i === b.thread.messages.length - 1 || items.some((n) => n.checkable && !n.done))
-                }
-                toggle={() =>
-                  setExpanded((s) => ({
-                    ...s,
-                    [m.id]: !(
-                      s[m.id] ??
-                      (i === b.thread.messages.length - 1 ||
-                        items.some((n) => n.checkable && !n.done))
-                    ),
-                  }))
-                }
+                expanded={isExpanded(m.id)}
+                toggle={() => setExpanded({ ...expanded, [m.id]: !isExpanded(m.id) })}
                 hot={hot}
                 setHot={setHot}
                 navigate={navigate}

@@ -149,6 +149,14 @@ describe('Decision queue workflows', () => {
     await screen.findByRole('heading', { name: recorded('waiting-on-reply').thread.subject });
     expect(document.activeElement?.getAttribute('data-thread-id')).toBe('waiting-on-reply');
   });
+  it('expands the conversation and keeps the latest message open when collapsing', async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole('button', { name: 'Expand all messages' }));
+    expect(document.querySelectorAll('.msg.is-collapsed')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Collapse older messages' }));
+    expect(document.querySelectorAll('.msg:not(.is-collapsed)')).toHaveLength(1);
+    expect(document.querySelector('.msg:last-child .body')).toBeTruthy();
+  });
   it('marks done, undoes, and persists versioned decisions without mail text', async () => {
     const { user } = await open();
     await user.click(screen.getByRole('button', { name: 'Done' }));

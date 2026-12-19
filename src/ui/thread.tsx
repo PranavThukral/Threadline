@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import {
   ArrowLeft,
+  Mail,
+  CircleCheck,
+  CalendarDays,
+  Clock,
+  MessagesSquare,
   ChevronsDownUp,
   ChevronsUpDown,
   MoreHorizontal,
@@ -134,7 +139,7 @@ export function ThreadView({
               Queue
             </button>
             <span className="message-count">
-              {messages.length} {messages.length === 1 ? 'message' : 'messages'}
+              <Mail size={16} /> {messages.length} {messages.length === 1 ? 'message' : 'messages'}
             </span>
             <div className="head-tools">
               <span className={`read-state ${state === 'running' ? 'reading' : ''}`} role="status">
@@ -252,7 +257,15 @@ export function ThreadView({
                   key={kind}
                   onClick={() => navigate(items[0].evidenceIds[0], 'note')}
                 >
-                  <i className={kind} />
+                  {kind === 'ask' ? (
+                    <CircleCheck className="ask" size={15} />
+                  ) : kind === 'date' ? (
+                    <CalendarDays size={15} />
+                  ) : kind === 'them' ? (
+                    <Clock size={15} />
+                  ) : (
+                    <MessagesSquare size={15} />
+                  )}
                   {items.length}{' '}
                   {items.length === 1
                     ? { ask: 'ask for you', date: 'date', them: 'on others', decision: 'decision' }[

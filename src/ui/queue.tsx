@@ -1,4 +1,16 @@
-import { Check, Plus, Search, Layers3 } from 'lucide-react';
+import {
+  Check,
+  Plus,
+  Search,
+  Layers3,
+  Keyboard,
+  ArrowRight,
+  Inbox,
+  Clock3,
+  Archive,
+} from 'lucide-react';
+import { Sky } from './sky.js';
+import { Avatar } from '../avatar.js';
 import { useState } from 'react';
 import { digest, relativeTime, type QueueRow } from '../queue-model.js';
 import type { Workspace } from '../state/workspace.js';
@@ -30,6 +42,7 @@ export function Queue({
   return (
     <aside className="queue" aria-label="Decision queue">
       <div className="queue-top">
+        <Sky />
         <div className="brand-row">
           <div className="brand">
             <Layers3 size={33} strokeWidth={2} />
@@ -69,6 +82,15 @@ export function Queue({
           return (
             <section key={key} aria-label={title}>
               <h3 className="group-head">
+                {key === 'act' ? (
+                  <Inbox size={15} />
+                ) : key === 'waiting' ? (
+                  <Clock3 size={15} />
+                ) : key === 'clear' ? (
+                  <Archive size={15} />
+                ) : (
+                  <Check size={15} />
+                )}
                 {key === 'done' ? (
                   <button onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>
                     {title}
@@ -101,9 +123,7 @@ export function Queue({
                           aria-label={`${title}. ${r.latestSender}: ${r.subject}${due ? `. ${due}` : ''}${r.unread ? '. Unread' : ''}`}
                           onClick={() => select(r.id)}
                         >
-                          <span className={`node ${r.unread ? 'filled' : ''}`} aria-hidden="true">
-                            {key === 'done' && <Check size={11} />}
-                          </span>
+                          <Avatar name={r.latestSender} className="queue-avatar" />
                           <span className="row-copy">
                             <span className="row-title">{title}</span>
                             <span className="row-meta">
@@ -128,7 +148,7 @@ export function Queue({
       <footer className="queue-footer">
         <div>
           <button onClick={shortcuts}>
-            <kbd>J</kbd> <kbd>K</kbd> move <kbd>?</kbd> shortcuts
+            <Keyboard size={16} /> <kbd>J</kbd> <kbd>K</kbd> move <kbd>?</kbd> shortcuts
           </button>
         </div>
         <div className="scenario">
@@ -139,7 +159,9 @@ export function Queue({
             day: 'numeric',
             timeZone: 'America/New_York',
           }).format(new Date(w.now('example')))}
-          <button onClick={w.advance}>Next day</button>
+          <button onClick={w.advance}>
+            Next day <ArrowRight size={13} />
+          </button>
         </div>
         <p>
           {w.offline

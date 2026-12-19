@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, X } from 'lucide-react';
+import { Reply, Check, X, AlarmClock, PenLine } from 'lucide-react';
 import type { BriefChange } from '../triage.js';
 import { reminderChoices, notesFor, type Brief } from '../queue-model.js';
 import { formatDate, recipientFor } from '../workflow.js';
@@ -37,7 +37,8 @@ export function Dock({
   const t = b.triage;
   const due = t.band === 'waiting' && !!reminder && reminder <= now;
   const allChecked = notesFor(b).filter((n) => n.checkable && !n.done);
-  const ready = allChecked.length > 0 && allChecked.every((n) => checked(n.id));
+  const completed = allChecked.filter((n) => checked(n.id)).length;
+  const ready = allChecked.length > 0 && completed === allChecked.length;
   return (
     <footer className={`dock ${composer.isOpen ? 'is-composing' : ''}`} aria-label="Next step">
       {changes.length > 0 && (
@@ -52,8 +53,23 @@ export function Dock({
         </div>
       )}
       <div className="dock-inner col">
-        <div className="knot" aria-hidden="true">
-          {done ? <Check size={19} /> : <ArrowRight size={19} />}
+        <div className={`knot ${ready || done ? 'finished' : ''}`} aria-hidden="true">
+          {!done && allChecked.length > 0 && (
+            <svg className="progress-ring" viewBox="0 0 44 44">
+              <circle
+                cx="22"
+                cy="22"
+                r="20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                pathLength="1"
+                strokeDasharray="1"
+                strokeDashoffset={1 - completed / allChecked.length}
+              />
+            </svg>
+          )}
+          {done || ready ? <Check size={19} /> : <Reply size={19} />}
         </div>
         <div className="dock-content">
           {composer.isOpen ? (
@@ -68,6 +84,11 @@ export function Dock({
             />
           ) : (
             <>
+              {!done && !composer.isOpen && allChecked.length > 0 && (
+                <span className="steps-done" role="status">
+                  {completed} of {allChecked.length} checked
+                </span>
+              )}
               <h2>
                 {done
                   ? 'Done. It comes back if a new message arrives.'
@@ -104,7 +125,7 @@ export function Dock({
                       ))}
                       {t.band === 'act' && (
                         <button className="text-btn" onClick={() => composer.open(null)}>
-                          Write my own
+                          <PenLine size={14} /> Write my own
                         </button>
                       )}
                     </div>
@@ -116,6 +137,7 @@ export function Dock({
                             aria-expanded={reminderOpen}
                             onClick={() => setReminderOpen(!reminderOpen)}
                           >
+                            <AlarmClock size={15} />{' '}
                             {reminder ? `Reminder set for ${formatDate(reminder)}` : 'Remind me'}
                           </button>
                           {reminderOpen && (
@@ -151,7 +173,7 @@ export function Dock({
                         </div>
                       )}
                       <button className="text-btn" onClick={toggleDone}>
-                        {ready ? 'Mark thread done' : 'Done'}
+                        <Check size={15} /> {ready ? 'Mark thread done' : 'Done'}
                       </button>
                     </div>
                   </>

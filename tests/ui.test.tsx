@@ -202,6 +202,7 @@ describe('Decision queue workflows', () => {
         .getByRole('checkbox', { name: 'Complete Share two interview windows' })
         .getAttribute('aria-checked'),
     ).toBe('true');
+    expect(screen.getByText('1 of 2 checked')).toBeTruthy();
     expect(
       JSON.parse(
         workspaceStorage.getItem(`threadline.done.${threads[0].id}.${threads[0].version}`)!,

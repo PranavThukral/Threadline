@@ -2,7 +2,8 @@ import type { Evidence, Message as MailMessage, Thread } from '../domain.js';
 import type { Note } from '../queue-model.js';
 import { sourceRegions } from '../source-map.js';
 import { formatTimestamp } from '../workflow.js';
-import { Check } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight } from 'lucide-react';
+import { Avatar } from '../avatar.js';
 
 export function Message({
   message: m,
@@ -35,11 +36,6 @@ export function Message({
 }) {
   const sender = thread.participants.find((p) => p.id === m.senderId);
   const name = sender?.isViewer ? 'You' : (sender?.name ?? 'Unknown sender');
-  const initials = name
-    .split(' ')
-    .slice(0, 2)
-    .map((s) => s[0])
-    .join('');
   const marginNotes = notes.filter((n) => n.messageId === m.id);
   const spans = evidence.filter(
     (e) =>
@@ -108,9 +104,7 @@ export function Message({
       id={m.id}
       aria-label={`Mail from ${name}`}
     >
-      <div className={`avatar ${sender?.isViewer ? 'you' : ''}`} aria-hidden="true">
-        {initials}
-      </div>
+      <Avatar name={name} className={sender?.isViewer ? 'avatar you' : 'avatar'} />
       <div className="message-content">
         <button
           className="msg-head"
@@ -126,6 +120,7 @@ export function Message({
             <span className="excerpt">{m.body.replace(/\s+/g, ' ').slice(0, 100)}</span>
           )}
           <time dateTime={m.sentAt ?? undefined}>{formatTimestamp(m.sentAt)}</time>
+          {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
         </button>
         {expanded && (
           <div className="body" id={`body-${m.id}`}>

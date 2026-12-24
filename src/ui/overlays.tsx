@@ -1,6 +1,7 @@
 import type { Controller } from '../state/controller.js';
 import { AddMail, AddMessage } from './add-mail.js';
 import { Palette } from './palette.js';
+import { Agenda } from './agenda.js';
 import { Dialog } from './dialog.js';
 export function Overlays({ controller: c }: { controller: Controller }) {
   const { overlay, setOverlay, brief, w, setMobileThread, rows, commands, select, live } = c;
@@ -39,12 +40,22 @@ export function Overlays({ controller: c }: { controller: Controller }) {
           select={select}
         />
       )}
+      {overlay === 'agenda' && (
+        <Agenda
+          rows={rows}
+          now={w.now}
+          timezone={c.timezone}
+          select={select}
+          close={() => setOverlay(null)}
+        />
+      )}
       {overlay === 'shortcuts' && (
         <Dialog title="Keyboard shortcuts" close={() => setOverlay(null)}>
           <dl className="shortcuts">
             {[
               ['J / K or arrows', 'Move between threads'],
               ['N', 'Add mail'],
+              ['D', 'See what’s due'],
               ['R or 1 / 2 / 3', 'Choose a reply'],
               ['E', 'Done or reopen'],
               ['U', 'Undo the last local change'],

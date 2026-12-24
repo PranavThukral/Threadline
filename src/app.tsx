@@ -48,6 +48,7 @@ export default function App() {
           select={select}
           add={() => setOverlay('mail')}
           palette={() => setOverlay('palette')}
+          agenda={() => setOverlay('agenda')}
           shortcuts={() => setOverlay('shortcuts')}
         />
       )}

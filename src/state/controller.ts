@@ -13,7 +13,7 @@ export function useController() {
   const w = useWorkspace(),
     d = useDecisions(w.ready);
   const [overlay, setOverlay] = useState<
-    'mail' | 'message' | 'palette' | 'shortcuts' | 'diagnostics' | null
+    'mail' | 'message' | 'palette' | 'shortcuts' | 'diagnostics' | 'agenda' | null
   >(null);
   const [mobileThread, setMobileThread] = useState(() =>
       new URLSearchParams(location.search).has('t'),
@@ -54,11 +54,8 @@ export function useController() {
         .catch((e) => notify(e instanceof Error ? e.message : 'Could not record the sent reply.'));
     });
   });
-  const rows = groupQueue(w.rows, {
-    ...d,
-    now: w.now,
-    timezone: w.bootstrap?.userTimezoneDefault ?? 'America/New_York',
-  });
+  const timezone = w.bootstrap?.userTimezoneDefault ?? 'America/New_York';
+  const rows = groupQueue(w.rows, { ...d, now: w.now, timezone });
   const select = (id: string) => {
     w.select(id);
     setMobileThread(true);
@@ -99,6 +96,7 @@ export function useController() {
         void reading.analyze();
       },
     },
+    { label: 'What’s due', action: () => setOverlay('agenda') },
     { label: 'Next day', action: w.advance },
     { label: 'Shortcuts', action: () => setOverlay('shortcuts') },
     { label: 'Diagnostics', action: () => setOverlay('diagnostics') },
@@ -145,6 +143,7 @@ export function useController() {
         e.preventDefault();
         setOverlay(key === '/' ? 'palette' : 'shortcuts');
       } else if (key === 'n' && !w.offline) setOverlay('mail');
+      else if (key === 'd') setOverlay('agenda');
       else if (key === 'e') toggleDone();
       else if (key === 'u') {
         d.undo();
@@ -205,6 +204,7 @@ export function useController() {
     brief,
     key,
     live,
+    timezone,
     reading,
     composer,
     rows,

@@ -94,6 +94,10 @@ export const setOffline = (value: boolean) => {
 };
 export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   if (offline) return (await import('./offline.js')).offlineApi(path, options) as T;
+  return request<T>(path, options);
+}
+/** Always asks the server, even while the bundled examples stand in for it. */
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     credentials: 'include',
     cache: 'no-store',

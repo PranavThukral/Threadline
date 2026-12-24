@@ -3,7 +3,7 @@ import type { Thread } from '../domain.js';
 import { extractionSchema, evidenceSchema } from '../contracts.js';
 import { deriveTriage, sanitizeTriage, diffBriefs, type BriefChange } from '../triage.js';
 import type { Brief, ThreadRow } from '../queue-model.js';
-import { api, isOffline, setOffline } from '../transport.js';
+import { api, isOffline, request, setOffline } from '../transport.js';
 import { workspaceStorage } from '../local-state.js';
 import { scenarioInstant } from '../workflow.js';
 import { validateExtraction } from '../validation.js';
@@ -41,6 +41,13 @@ export const rowFor = (b: Brief): ThreadRow => ({
   messageCount: b.thread.messages.length,
   triage: b.triage,
 });
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
 export function useWorkspace() {
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [rows, setRows] = useState<ThreadRow[]>([]);
@@ -52,6 +59,9 @@ export function useWorkspace() {
   const [error, setError] = useState<string | null>(null);
   const [offline, setOfflineState] = useState(false);
   const [ready, setReady] = useState(false);
+  // Until the server answers, the bundled examples stand in for it.
+  const [connected, setConnected] = useState(false);
+  const connection = useRef(deferred());
   const [attempt, setAttempt] = useState(0);
   const [offset, setOffset] = useState(0);
   const [tick, setTick] = useState(Date.now());
@@ -66,8 +76,13 @@ export function useWorkspace() {
       setMetrics((m) => [...m.slice(-49), { operation, durationMs }]),
     [],
   );
-  const publish = useCallback((next: Brief) => {
-    const previous = latest.current.get(next.thread.id);
+  // Threads read from the bundled examples. The server's copy replaces one without that being news.
+  const bundled = useRef(new Set<string>());
+  const publish = useCallback((next: Brief, fromExamples = false) => {
+    const known = latest.current.get(next.thread.id);
+    const previous = bundled.current.has(next.thread.id) ? undefined : known;
+    if (fromExamples) bundled.current.add(next.thread.id);
+    else bundled.current.delete(next.thread.id);
     cache.current.set(`${next.thread.id}.${next.thread.version}`, next);
     latest.current.set(next.thread.id, next);
     setRows((rows) => {
@@ -86,31 +101,36 @@ export function useWorkspace() {
     const controller = new AbortController();
     const load = async () => {
       setError(null);
+      setOffline(true);
+      const { signal } = controller;
+      const server = (async () => {
+        await request('/api/v1/session', { method: 'POST', body: '{}', signal });
+        return Promise.all([
+          request<Bootstrap>('/api/v1/bootstrap', { signal }),
+          request<{ threads: ThreadRow[] }>('/api/v1/threads', { signal }),
+        ]);
+      })().catch(() => null);
       await workspaceStorage.ready();
-      let b: Bootstrap, list: { threads: ThreadRow[] };
-      try {
-        await api('/api/v1/session', { method: 'POST', body: '{}', signal: controller.signal });
-        [b, list] = await Promise.all([
-          api<Bootstrap>('/api/v1/bootstrap', { signal: controller.signal }),
-          api<{ threads: ThreadRow[] }>('/api/v1/threads', { signal: controller.signal }),
-        ]);
-      } catch {
-        if (controller.signal.aborted) return;
-        setOffline(true);
-        [b, list] = await Promise.all([
-          api<Bootstrap>('/api/v1/bootstrap'),
-          api<{ threads: ThreadRow[] }>('/api/v1/threads'),
-        ]);
-      }
-      if (controller.signal.aborted) return;
-      setBootstrap(b);
-      setRows(list.threads);
-      setOfflineState(isOffline());
-      if (!list.threads.some((r) => r.id === selectedRef.current))
-        setSelected(list.threads[0]?.id ?? '');
+      const examples = await Promise.all([
+        api<Bootstrap>('/api/v1/bootstrap'),
+        api<{ threads: ThreadRow[] }>('/api/v1/threads'),
+      ]);
+      if (signal.aborted) return;
       const saved = Number(workspaceStorage.getItem('threadline.clock.v1') ?? 0);
       setOffset(Number.isFinite(saved) && saved >= 0 && saved < 365 ? saved : 0);
+      setRows(examples[1].threads);
       setReady(true);
+      const answer = await server;
+      if (signal.aborted) return;
+      const [b, list] = answer ?? examples;
+      setOffline(!answer);
+      setOfflineState(!answer);
+      setBootstrap(b);
+      setRows(list.threads);
+      if (!list.threads.some((r) => r.id === selectedRef.current))
+        setSelected(list.threads[0]?.id ?? '');
+      setConnected(true);
+      connection.current.resolve();
     };
     void load().catch((e) => {
       if (!controller.signal.aborted) {
@@ -122,6 +142,8 @@ export function useWorkspace() {
   }, [attempt]);
   useEffect(() => {
     if (!ready || !selected) return;
+    // A thread the examples don't hold waits for the server that does.
+    if (!connected && selected.startsWith('mail-')) return;
     const controller = new AbortController();
     const started = performance.now();
     const cached = latest.current.get(selected);
@@ -151,7 +173,7 @@ export function useWorkspace() {
       }
       if (!controller.signal.aborted) {
         if (latest.current.get(selected) !== latestBrief) return;
-        publish(next);
+        publish(next, !connected);
         record('Thread switch', performance.now() - started);
       }
     };
@@ -167,7 +189,7 @@ export function useWorkspace() {
     url.searchParams.set('t', selected);
     history.replaceState(null, '', url);
     return () => controller.abort();
-  }, [ready, selected, attempt, publish, record]);
+  }, [ready, connected, selected, attempt, publish, record]);
   useEffect(() => {
     const timer = setInterval(() => setTick(Date.now()), 60000);
     return () => clearInterval(timer);
@@ -190,7 +212,8 @@ export function useWorkspace() {
     senderEmail: string;
     body: string;
   }) => {
-    if (offline) throw new Error('Reconnect before adding mail.');
+    await connection.current.promise;
+    if (isOffline()) throw new Error('Reconnect before adding mail.');
     const result = await api<Brief>('/api/v1/threads', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -200,31 +223,43 @@ export function useWorkspace() {
     setSelected(result.thread.id);
     setTick(Date.now());
   };
+  /** The version to add to. The server's can be newer than the example first shown for it. */
+  const currentVersion = async (shown: Thread) => {
+    await connection.current.promise;
+    if (bundled.current.has(shown.id) && !isOffline())
+      return (await api<Brief>(`/api/v1/threads/${shown.id}`)).thread.version;
+    return latest.current.get(shown.id)?.thread.version ?? shown.version;
+  };
   const append = async (body: string, direction: 'incoming' | 'outgoing' = 'incoming') => {
     if (!brief) return;
+    const threadVersion = await currentVersion(brief.thread);
     const result = await api<Brief>(`/api/v1/threads/${brief.thread.id}/messages`, {
       method: 'POST',
-      body: JSON.stringify({ threadVersion: brief.thread.version, direction, body }),
+      body: JSON.stringify({ threadVersion, direction, body }),
     });
     publish(validateBrief(result.thread, result));
     setTick(Date.now());
   };
   const appendExample = async () => {
     if (!brief) return;
+    const threadVersion = await currentVersion(brief.thread);
     const result = await api<Brief>(`/api/v1/threads/${brief.thread.id}/append`, {
       method: 'POST',
-      body: JSON.stringify({ threadVersion: brief.thread.version, scenario: 'reply_received' }),
+      body: JSON.stringify({ threadVersion, scenario: 'reply_received' }),
     });
     publish(validateBrief(result.thread, result));
     advance();
   };
   const reset = async () => {
+    await connection.current.promise;
     await api('/api/v1/reset', { method: 'POST', body: '{}' });
     cache.current.clear();
     setSelected('recruiter-coordination');
     latest.current.clear();
     setBrief(null);
     setReady(false);
+    setConnected(false);
+    connection.current = deferred();
     setOffset(0);
     workspaceStorage.removeItem('threadline.clock.v1');
     setAttempt((n) => n + 1);
@@ -238,6 +273,7 @@ export function useWorkspace() {
     loading,
     error,
     offline,
+    connected,
     ready,
     changes,
     dismissChanges: () => setChanges([]),
@@ -252,8 +288,9 @@ export function useWorkspace() {
     metrics,
     record,
     retry: () => {
-      setOffline(false);
       setReady(false);
+      setConnected(false);
+      connection.current = deferred();
       setLoading(true);
       setAttempt((n) => n + 1);
     },

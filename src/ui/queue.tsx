@@ -8,6 +8,7 @@ import {
   Inbox,
   Clock3,
   Archive,
+  CalendarDays,
 } from 'lucide-react';
 import { Sky } from './sky.js';
 import { Avatar } from '../avatar.js';
@@ -26,6 +27,7 @@ export function Queue({
   select,
   add,
   palette,
+  agenda,
   shortcuts,
 }: {
   rows: QueueRow[];
@@ -33,6 +35,7 @@ export function Queue({
   select: (id: string) => void;
   add: () => void;
   palette: () => void;
+  agenda: () => void;
   shortcuts: () => void;
 }) {
   const [showDone, setShowDone] = useState(false);
@@ -61,11 +64,17 @@ export function Queue({
         <h2 className="digest">
           {summary.title} <span>{summary.detail}</span>
         </h2>
-        <button className="search" onClick={palette}>
-          <Search size={15} />
-          <span>Search or jump to...</span>
-          <kbd>Ctrl K</kbd>
-        </button>
+        <div className="queue-tools">
+          <button className="search" onClick={palette}>
+            <Search size={15} />
+            <span>Search or jump to...</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <button className="search due-trigger" onClick={agenda} title="What’s due (D)">
+            <CalendarDays size={16} />
+            Due
+          </button>
+        </div>
       </div>
       <nav className="queue-scroll" aria-label="Threads">
         {!rows.some((r) => r.group === 'act') && (
@@ -166,7 +175,9 @@ export function Queue({
         <p>
           {w.offline
             ? 'Offline example queue. Reconnect to add mail or use AI.'
-            : 'Threadline does not send mail. Copy replies into your mail app.'}
+            : !w.connected
+              ? 'Connecting. The examples are ready to use now.'
+              : 'Threadline does not send mail. Copy replies into your mail app.'}
         </p>
         {w.offline && (
           <button className="text-btn" onClick={w.retry}>

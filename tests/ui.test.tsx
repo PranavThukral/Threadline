@@ -20,6 +20,7 @@ import type { StreamEvent } from '../src/transport.js';
 
 const mocks = vi.hoisted(() => ({
   api: vi.fn(),
+  request: vi.fn(),
   stream: vi.fn(),
   setOffline: vi.fn(),
   isOffline: vi.fn(() => false),
@@ -111,6 +112,9 @@ beforeEach(() => {
     if (path.includes('/intelligence')) return { state: 'ready', ...recorded(id) };
     return recorded(id);
   });
+  mocks.request.mockImplementation((path: string, options?: RequestInit) =>
+    mocks.api(path, options),
+  );
   mocks.stream.mockImplementation(async (path, body, callback, signal) => {
     runs.push({ path, body, callback, signal });
   });
@@ -393,20 +397,96 @@ describe('Decision queue workflows', () => {
     expect(document.activeElement?.textContent).toBe('Add mail');
   });
   it('uses the offline bundle when bootstrap fails, without triggering AI', async () => {
-    const original = mocks.api.getMockImplementation()!;
-    let first = true;
-    mocks.api.mockImplementation(async (...args) => {
-      if (first) {
-        first = false;
-        throw new Error('Offline');
-      }
-      return original(...args);
-    });
+    mocks.request.mockRejectedValue(new Error('Offline'));
     mocks.isOffline.mockReturnValue(true);
     await open();
-    expect(mocks.setOffline).toHaveBeenCalledWith(true);
-    expect(screen.getByText(/Offline example queue/)).toBeTruthy();
+    expect(await screen.findByText(/Offline example queue/)).toBeTruthy();
+    expect(mocks.setOffline).toHaveBeenLastCalledWith(true);
     expect(mocks.stream).not.toHaveBeenCalled();
+  });
+  it('shows the examples while the server starts, then keeps your place when it answers', async () => {
+    let wake!: () => void;
+    const asleep = new Promise<void>((resolve) => {
+      wake = resolve;
+    });
+    mocks.request.mockImplementation(async (path: string, options?: RequestInit) => {
+      await asleep;
+      return mocks.api(path, options);
+    });
+    const { user } = await open();
+    expect(screen.getByText(/Connecting/)).toBeTruthy();
+    expect(mocks.setOffline).toHaveBeenLastCalledWith(true);
+    await choose('project-status', user);
+    await act(async () => wake());
+    await waitFor(() => expect(screen.queryByText(/Connecting/)).toBeNull());
+    expect(mocks.setOffline).toHaveBeenLastCalledWith(false);
+    expect(
+      screen.getByRole('heading', { name: recorded('project-status').thread.subject }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add mail' }).hasAttribute('disabled')).toBe(false);
+  });
+  it('picks up a reply added on an earlier visit without calling it a change', async () => {
+    let wake!: () => void;
+    const asleep = new Promise<void>((resolve) => {
+      wake = resolve;
+    });
+    let online = false;
+    const { api } = mocks;
+    const answer = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, options?: RequestInit) => {
+      // The bundled examples know nothing of the reply the server saved last time.
+      appended = online;
+      return answer(path, options);
+    });
+    mocks.request.mockImplementation(async (path: string, options?: RequestInit) => {
+      await asleep;
+      online = true;
+      return api(path, options);
+    });
+    history.replaceState(null, '', `/?t=${appendScenario.thread.id}`);
+    render(<App />);
+    const { subject } = appendScenario.thread;
+    await screen.findByRole('heading', { name: subject });
+    await act(async () => wake());
+    const reply = appendScenario.thread.messages.at(-1)!.body.split('\n')[0].slice(0, 30);
+    await waitFor(() => expect(document.body.textContent).toContain(reply));
+    expect(screen.queryByText(/New request:|Resolved:|Now needs|Now waiting|Deadline/)).toBeNull();
+  });
+  it('gives mail you added its own two weeks, on the real clock', async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole('button', { name: 'Due' }));
+    expect(document.querySelectorAll('.agenda-weeks')).toHaveLength(1);
+    await user.keyboard('{Escape}');
+    const day = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const thread = createCustomMail({
+      subject: 'Lease',
+      senderName: 'Ana',
+      senderEmail: 'ana@example.com',
+      body: `Please send the signed lease by ${day}.`,
+    });
+    const base = recorded('project-status');
+    custom = {
+      ...base,
+      thread,
+      triage: { ...base.triage, band: 'act', dueDate: day, dueInstantUtc: null },
+    };
+    cleanup();
+    await open();
+    await user.click(screen.getByRole('button', { name: 'Due' }));
+    const weeks = document.querySelectorAll('.agenda-weeks');
+    expect(weeks).toHaveLength(2);
+    expect(weeks[0].querySelectorAll('.has-items')).toHaveLength(1);
+    expect(screen.getByText('Mail you added')).toBeTruthy();
+  });
+  it('lists what is due and opens a thread from it', async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole('button', { name: 'Due' }));
+    const dialog = screen.getByRole('dialog', { name: 'What’s due' });
+    expect(within(dialog).getByRole('region', { name: /Friday, Oct 9/ })).toBeTruthy();
+    expect(within(dialog).getByText(/Confirm this date/)).toBeTruthy();
+    await user.click(within(dialog).getByText('Send Sam the API review'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await screen.findByRole('heading', { name: recorded('project-status').thread.subject });
   });
   it('has no automated semantic accessibility violations in the main view and overlays', async () => {
     const { user, container } = await open();
